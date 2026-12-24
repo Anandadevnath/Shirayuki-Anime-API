@@ -3,14 +3,13 @@ import {
   ANIKOTO_BASE_URL,
   pageGet,
   ajaxGet,
-  buildWatchUrl,
 } from '../_shared.js';
 
 // Numeric anime id: #watch-main[data-id] on the watch page.
 const readNumericId = ($) => $('#watch-main').attr('data-id') || null;
 
 // Parse the details of an anime from its /watch/{slug} page.
-export const parseAnimeDetails = ($, url, slug) => {
+export const parseAnimeDetails = ($) => {
   const id = readNumericId($);
   const titleEl = $('#w-info h1.title.d-title').first();
   const poster = $('#w-info .poster img').first().attr('src') || null;
@@ -19,7 +18,6 @@ export const parseAnimeDetails = ($, url, slug) => {
   const aliases = namesText.split(';').map((s) => s.trim()).filter(Boolean);
 
   const rating = $('#w-info .meta.icons i.rating').first().text().trim() || null;
-  const quality = $('#w-info .meta.icons i.quality').first().text().trim() || null;
 
   const detailRows = {};
   $('.bmeta .meta > div').each((_, el) => {
@@ -34,7 +32,7 @@ export const parseAnimeDetails = ($, url, slug) => {
     }
   });
 
-  return { id, titleEl, poster, description, aliases, rating, quality, detailRows };
+  return { id, titleEl, poster, description, aliases, rating, detailRows };
 };
 
 // GET /ajax/episode/list/{numericId} -> { result: html }
@@ -48,7 +46,7 @@ export const fetchEpisodeListHtml = async (numericId, referer) => {
 
 // Parse the episode anchors out of the ajax episode-list HTML. Episodes can be
 // rendered under several .ep-range uls, so de-dupe by numeric episodeId.
-export const parseEpisodes = ($, slug) =>
+export const parseEpisodes = ($) =>
   $('a[data-id][data-num]')
     .map((_, el) => {
       const a = $(el);
@@ -58,11 +56,11 @@ export const parseEpisodes = ($, slug) =>
       return {
         episode: num,
         episodeId: a.attr('data-id') || null,
-        title: liTitle,
+        // Unnamed episodes come as "Episode N", which only repeats `episode`.
+        title: /^episode\s+\d+$/i.test(liTitle) ? null : liTitle,
         isFiller: a.attr('data-filler') === '1',
         hasSub: a.attr('data-sub') === '1',
         hasDub: a.attr('data-dub') === '1',
-        url: buildWatchUrl(slug, num),
         token: idsToken,
       };
     })
@@ -83,7 +81,7 @@ export const getAnikotoAnimeDetails = async ({ animeId } = {}) => {
   const html = await pageGet(url, `${ANIKOTO_BASE_URL}/`);
   const $ = load(html);
 
-  const parsed = parseAnimeDetails($, url, slug);
+  const parsed = parseAnimeDetails($);
   const { detailRows } = parsed;
 
   const toArray = (v) => (Array.isArray(v) ? v : v ? [v] : []);
@@ -94,16 +92,15 @@ export const getAnikotoAnimeDetails = async ({ animeId } = {}) => {
   const totalFromMeta = Number(String(firstOrNull(detailRows.Episodes) || '').replace(/\D/g, '')) || null;
 
   let episodesList = [];
-  if (parsed.id) episodesList = parseEpisodes(load(await fetchEpisodeListHtml(parsed.id, url)), slug);
+  if (parsed.id) episodesList = parseEpisodes(load(await fetchEpisodeListHtml(parsed.id, url)));
   const count = (flag) => (episodesList.length ? episodesList.filter((e) => e[flag]).length : null);
   // Upstream writes "23m min"; hianime uses "23m".
   const minutes = String(firstOrNull(detailRows.Duration) || '').match(/(\d+)\s*m/);
 
-  // Same keys/order as hianime /anime/:animeId.
+  // Same keys/order as hianime /anime/:animeId; anikoto has no relations.
   return {
     source: url,
-    id: parsed.id,
-    slug,
+    id: slug,
     title: parsed.titleEl.text().trim() || null,
     jname: parsed.titleEl.attr('data-jp') || null,
     alias: parsed.aliases.join('; ') || null,
@@ -111,7 +108,6 @@ export const getAnikotoAnimeDetails = async ({ animeId } = {}) => {
     description: parsed.description,
     type: firstOrNull(detailRows.Type),
     rating: null, // anikoto only shows an age rating (PG-13); hianime's rating is numeric
-    quality: parsed.quality,
     episodes: { sub: count('hasSub') ?? totalFromMeta, dub: count('hasDub') },
     genres: toArray(detailRows.Genres),
     studios: toArray(detailRows.Studios),
@@ -121,7 +117,6 @@ export const getAnikotoAnimeDetails = async ({ animeId } = {}) => {
     status: firstOrNull(detailRows.Status),
     duration: minutes ? `${minutes[1]}m` : null,
     malScore,
-    relations: [],
   };
 };
 
@@ -139,15 +134,14 @@ export const getAnikotoEpisodes = async ({ animeId } = {}) => {
   const $ = load(html);
   const numericId = readNumericId($);
 
-  const episodes = numericId ? parseEpisodes(load(await fetchEpisodeListHtml(numericId, url)), slug) : [];
+  const episodes = numericId ? parseEpisodes(load(await fetchEpisodeListHtml(numericId, url))) : [];
 
-  // Same keys as hianime /anime/:animeId/episodes; token/flags stay internal.
+  // Same keys as hianime /anime/:animeId/episodes, plus the title that /play shows; token/flags stay internal.
   return {
     source: url,
-    id: numericId,
-    slug,
+    id: slug,
     title: $('#w-info h1.title.d-title').first().text().trim() || null,
     totalEpisodes: episodes.length,
-    episodes: episodes.map(({ episode, episodeId, title, url: epUrl }) => ({ episode, episodeId, title, url: epUrl })),
+    episodes: episodes.map(({ episode, episodeId, title }) => ({ episode, episodeId, title })),
   };
 };

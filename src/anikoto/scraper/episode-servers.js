@@ -49,7 +49,7 @@ export const getAnikotoEpisodeServers = async ({ animeId, episodeId, ep } = {}) 
   }
 
   const episodeListHtml = await fetchEpisodeListHtml(numericId, watchUrl);
-  const episodes = parseEpisodes(load(episodeListHtml), slug);
+  const episodes = parseEpisodes(load(episodeListHtml));
 
   let target = null;
   if (episodeId) target = episodes.find((e) => e.episodeId === String(episodeId));

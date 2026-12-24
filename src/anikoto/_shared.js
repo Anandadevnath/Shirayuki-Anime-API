@@ -25,7 +25,8 @@ export const pageGet = async (url, referer) => {
     maxRedirects: 5,
     headers: pageHeaders(referer),
   });
-  return data;
+  // Upstream escapes titles twice ("Panty &amp;amp; Stocking"), so undo one level.
+  return data.replace(/&amp;(#?\w+;)/g, '&$1');
 };
 
 export const ajaxGet = async (path, referer) => {
@@ -81,5 +82,4 @@ export const normalizeServerName = (server) => {
   return raw.replace(/^server\s*\d*$/i, (m) => m).trim();
 };
 
-export const buildWatchUrl = (slug, episode) =>
-  `${ANIKOTO_BASE_URL}/watch/${slug}${episode ? `/ep-${episode}` : ''}`;
+export const buildWatchUrl = (slug) => `${ANIKOTO_BASE_URL}/watch/${slug}`;

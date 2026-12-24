@@ -109,8 +109,20 @@ export const API_CATALOG = {
           title: 'Listings',
           items: [
             { label: 'Home', path: '/api/v2/anikoto', desc: 'Spotlight, latest-episodes, upcoming, new-release, recently-added, latest-completed & top Day/Week/Month rankings.' },
-            { label: 'Anime details', path: '/api/v2/anikoto/anime/naruto-eybxz', desc: 'Synopsis, genres, studios, producers, premiere, score & full episode list.' },
-            { label: 'Episodes', path: '/api/v2/anikoto/anime/naruto-eybxz/episodes', desc: 'Episode list with sub/dub availability and range chips.' },
+            { label: 'Browse', path: '/api/v2/anikoto/browse/az-list?page=1', desc: 'Upstream listing pages (az-list, most-viewed, latest-updated, new-release, ...).' },
+            { label: 'Anime details', path: '/api/v2/anikoto/anime/naruto-eybxz', desc: 'Synopsis, genres, studios, producers, premiere, score & sub/dub counts.' },
+            { label: 'Episodes', path: '/api/v2/anikoto/anime/naruto-eybxz/episodes', desc: 'Full episode list with episode ids, plus titles where upstream has them.' },
+          ],
+        },
+        {
+          title: 'Rankings',
+          items: [
+            { label: 'Top rated', path: '/api/v2/anikoto/browse/top-rated?page=1', desc: 'Scored 8.5 and up among the 600 most viewed titles, most viewed first.' },
+            { label: 'Overrated', path: '/api/v2/anikoto/browse/overrated?page=1', desc: 'Scored only 5.5 to 6.5 among the 600 most viewed titles, most viewed first.' },
+            { label: 'Underrated', path: '/api/v2/anikoto/browse/underrated?page=1', desc: 'TV series scored 7.5 to 8.5 that rank only 1,201 to 1,500 by views.' },
+            { label: 'Worst rated', path: '/api/v2/anikoto/browse/worst-rated?page=1', desc: 'TV series scored under 5.5, lowest score first.' },
+            { label: 'Classics', path: '/api/v2/anikoto/browse/classics?page=1', desc: 'TV series from 2005 or earlier, highest score first.' },
+            { label: 'Most watched', path: '/api/v2/anikoto/browse/most-watched?page=1', desc: 'Most viewed on Anikoto, by its own sort.' },
           ],
         },
         {

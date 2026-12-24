@@ -74,7 +74,8 @@ export const getAnikotoEpisodeSources = async ({
         embed: resolved.embed || candidate.embed || null,
         streamResolved: true,
         link: resolved.link,
-        tracks: resolved.tracks || [],
+        // The seek-preview sprite track is no subtitle, and clients listed it as one.
+        tracks: (resolved.tracks || []).filter((t) => t.kind !== 'thumbnails'),
         intro: toRange(resolved.intro),
         outro: toRange(resolved.outro),
         referer: `${MEGAPLAY_BASE_URL}/`,

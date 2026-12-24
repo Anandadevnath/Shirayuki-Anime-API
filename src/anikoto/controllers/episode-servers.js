@@ -21,7 +21,7 @@ const setCached = (key, value) =>
 // hianime /episode/servers shape; linkId/cmid stay internal to the sources resolver.
 const toHianimeServers = ({ source, episodeId, episode, servers }) => {
   const pick = (category) =>
-    (servers[category] || []).map(({ name, serverId }) => ({ name, serverId, category }));
+    (servers[category] || []).map(({ name, serverId }) => ({ name, serverId }));
   return { source, episodeId, episode, servers: { sub: pick('sub'), dub: pick('dub') } };
 };
 

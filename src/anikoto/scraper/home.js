@@ -6,20 +6,20 @@ const digits = (value) => {
   return Number.isFinite(n) ? n : null;
 };
 
-const animeUrl = (href) => (href ? href.replace(/\/ep-\d+.*$/, '') : null);
+// "https://anikototv.to/watch/naruto-eybxz/ep-1" -> "naruto-eybxz", the id every endpoint takes.
+const slugFromHref = (href) => href?.match(/\/watch\/([^/?#]+)/)?.[1] ?? null;
 
 // Card fields shared by every list, in hianime's key order.
 const baseCard = ($, card, { href, type, episodes }) => {
   const titleEl = card.find('.name.d-title, .d-title').first();
   const img = card.find('img').first();
   return {
-    id: card.find('[data-tip]').first().attr('data-tip') || null,
+    id: slugFromHref(href),
     title: titleEl.text().trim() || img.attr('alt') || null,
     jname: titleEl.attr('data-jp') || null,
     poster: img.attr('src') || null,
     type: type || null,
     episodes,
-    url: animeUrl(href),
   };
 };
 
@@ -31,7 +31,7 @@ export const parseGridCard = ($) => (_, el) => {
   return baseCard($, card, {
     href: card.find('a[href*="/watch/"]').first().attr('href'),
     type: card.find('.meta .right').text().trim(),
-    episodes: { sub: ep('.ep-status.sub'), dub: ep('.ep-status.dub'), total: ep('.ep-status.total') },
+    episodes: { sub: ep('.ep-status.sub'), dub: ep('.ep-status.dub') },
   });
 };
 
@@ -69,26 +69,13 @@ const parseSpotlight = ($) =>
   $('#hotest .swiper-slide')
     .map((_, el) => {
       const slide = $(el);
-      const detail = {};
-      slide.find('.ak-detail .it').each((__, span) => {
-        const icon = $(span).find('i').attr('class') || '';
-        const val = $(span).clone().children().remove().end().text().trim() || null;
-        if (/calendar/.test(icon)) detail.releaseDate = val;
-        else if (/film/.test(icon)) detail.total = digits(val);
-        else if (/play/.test(icon)) detail.type = val;
-      });
       return {
-        id: null,
+        id: slugFromHref(slide.find('.ak-btns a.btn').attr('href')),
         title: slide.find('.ak-title').text().trim() || null,
         jname: slide.find('.ak-title').attr('data-jp') || null,
         banner: slide.find('.cover img').attr('src') || null,
-        type: detail.type || null,
-        duration: null,
-        releaseDate: detail.releaseDate || null,
-        quality: null,
-        episodes: { total: detail.total ?? null },
+        type: slide.find('.ak-detail .it').has('i[class*="play"]').text().trim() || null,
         description: slide.find('.ak-desc').text().trim() || null,
-        url: animeUrl(slide.find('.ak-btns a.btn').attr('href')),
       };
     })
     .get();
@@ -113,7 +100,7 @@ export const getAnikotoHomePage = async () => {
     source: `${ANIKOTO_BASE_URL}/home`,
     spotlight: parseSpotlight($),
     // anikoto has no trending row; its "day" ranking is the closest match.
-    trending: (topViewed.day || []).map(({ rank, id, title, jname, poster, url }) => ({ rank, id, title, jname, poster, url })),
+    trending: (topViewed.day || []).map(({ rank, id, title, jname, poster }) => ({ rank, id, title, jname, poster })),
     featured: {
       'New Release': topTables['new-release'] || [],
       'Recently Added': topTables['new-added'] || [],

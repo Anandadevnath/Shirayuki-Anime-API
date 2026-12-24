@@ -121,14 +121,18 @@ The `id` of every anime is its slug-id (`one-piece-1`), ready to pass as `:anime
 | Endpoint | Description |
 |----------|-------------|
 | `/anikoto` | Home — spotlight, latest episodes, upcoming, day/week/month rankings |
+| `/anikoto/browse/:category?page=1` | Upstream listing pages (`az-list`, `most-viewed`, `latest-updated`, `type%2Fmovie`, …) |
+| `/anikoto/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+) and `overrated` (5.5–6.5), both among the 600 most viewed titles; `underrated` (TV, 7.5–8.5, ranked 1,201 to 1,500 by views), `worst-rated` (TV under 5.5, lowest first), `classics` (TV from 2005 or earlier, highest score first), `most-watched` |
 | `/anikoto/search?q=&page=1` | Keyword search |
 | `/anikoto/search/suggestion?q=` | Suggestions |
-| `/anikoto/anime/:animeId` | Full metadata + episode list |
-| `/anikoto/anime/:animeId/episodes` | Episodes with sub/dub availability |
+| `/anikoto/anime/:animeId` | Full metadata (synopsis, score, genres, sub/dub counts) |
+| `/anikoto/anime/:animeId/episodes` | Episode list with episode ids, plus titles where upstream has them |
 | `/anikoto/episode/servers?animeId=&ep=1` | Servers (`HD-1`, `Vidstream-1`, `Vidstream-2`) |
 | `/anikoto/episode/sources?animeId=&ep=1&server=Vidstream-1&category=sub` | m3u8 + subtitles |
 | `/anikoto/proxy?url=&ref=` | HLS playlist proxy |
 | `/anikoto/play?animeId=&ep=1` | Built-in player page |
+
+The `id` of every anime is its slug (`naruto-eybxz`), ready to pass as `:animeId` or `animeId`. The first request for `top-rated`, `overrated`, `underrated` or `worst-rated` takes a few seconds; the list is then kept for 6 hours.
 
 ### Animex
 
