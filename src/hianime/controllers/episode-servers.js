@@ -1,3 +1,4 @@
+import { slim } from '../../utils/slim.js';
 import { getHianimeEpisodeServers } from '../scraper/episode-servers.js';
 
 // link-ids expire quickly — short cache only.
@@ -33,14 +34,14 @@ export const hianimeEpisodeServersController = async (c) => {
     const cacheKey = ['hianime', 'episode-servers', episodeId || '', animeEpisodeId || '', ep || ''].join(':');
     const cachedData = getCached(cacheKey);
     if (cachedData) {
-      return c.json({ success: true, data: cachedData, extractionTimeSec: 0 });
+      return c.json({ success: true, data: slim(cachedData), extractionTimeSec: 0 });
     }
 
     const data = await getHianimeEpisodeServers({ episodeId, animeEpisodeId, ep });
     setCached(cacheKey, data);
 
     const extractionTimeSec = Number(((Date.now() - startTime) / 1000).toFixed(3));
-    return c.json({ success: true, data, extractionTimeSec });
+    return c.json({ success: true, data: slim(data), extractionTimeSec });
   } catch (error) {
     const status = error.status || 500;
     return c.json({ success: false, error: error.message }, status);

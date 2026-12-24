@@ -1,3 +1,4 @@
+import { slim } from '../../utils/slim.js';
 import { getAnikotoEpisodeSources } from '../scraper/episode-sources.js';
 import { getRequestOrigin } from '../../utils/request-origin.js';
 
@@ -34,7 +35,6 @@ const withProxiedSources = (c, data, params) => {
           url: data.link,
           type: /\.m3u8(\?|$)/i.test(data.link) ? 'm3u8' : 'mp4',
           quality: 'auto',
-          referer: data.referer || 'https://megaplay.buzz/',
           proxyM3u8: buildPlayUrl(c, params),
           embeddedUrl: data.link
             ? `${origin}/api/v2/anikoto/proxy?url=${encodeURIComponent(data.link)}&ref=${encodeURIComponent(data.referer || 'https://megaplay.buzz/')}`
@@ -80,14 +80,14 @@ export const anikotoEpisodeSourcesController = async (c) => {
 
     const cached = getCached(cacheKey);
     if (cached) {
-      return c.json({ success: true, data: withProxiedSources(c, cached, params), extractionTimeSec: 0 });
+      return c.json({ success: true, data: slim(withProxiedSources(c, cached, params)), extractionTimeSec: 0 });
     }
 
     const data = await getAnikotoEpisodeSources({ animeId, episodeId, ep, server, category });
     setCached(cacheKey, data);
 
     const extractionTimeSec = Number(((Date.now() - startTime) / 1000).toFixed(3));
-    return c.json({ success: true, data: withProxiedSources(c, data, params), extractionTimeSec });
+    return c.json({ success: true, data: slim(withProxiedSources(c, data, params)), extractionTimeSec });
   } catch (error) {
     const status = error.status || 500;
     return c.json({ success: false, error: error.message }, status);

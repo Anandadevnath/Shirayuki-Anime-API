@@ -30,6 +30,7 @@ Providers: `anikoto`, `hianime`, `animex` (GraphQL + SvelteKit `__data.json` dec
 ## Conventions
 
 - Controllers return `{ success, data, extractionTimeSec }` (errors: `{ success: false, error }`). Keep this envelope — `src/ui/landing.js` and the player pages depend on it.
+- hianime and anikoto pass `data` through `src/utils/slim.js` at the response boundary: it drops `source`, `heading`, `hash`, `referer`, null values and `total`/`rating` of 0. anikoto emits the same keys as hianime on every shared endpoint; keep scraper-internal fields (episode `token`, server `linkId`) out of its responses.
 - `_cache.js` exists as an identical copy per provider (`anikoto`, `animex`, and their streaming variants) with a `provider:`-prefixed key. Caching is an **in-memory `Map`, 5-min TTL**, per-process — wiped on restart, not shared across instances. Copy the pattern rather than refactoring into a shared module unless asked.
 - Proxy routers rewrite `master.m3u8` → `proxy/stream.m3u8`; player pages (`src/ui/`) consume proxied sources.
 - Cheerio/axios are re-exported from `src/utils/scrapper-deps.js`; import from there, not directly.

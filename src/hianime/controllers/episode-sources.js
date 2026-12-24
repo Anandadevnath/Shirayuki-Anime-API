@@ -1,3 +1,4 @@
+import { slim } from '../../utils/slim.js';
 import { getHianimeEpisodeSources } from '../scraper/episode-sources.js';
 import { getRequestOrigin } from '../../utils/request-origin.js';
 
@@ -76,7 +77,7 @@ export const hianimeEpisodeSourcesController = async (c) => {
 
     const cachedData = getCached(cacheKey);
     if (cachedData) {
-      return c.json({ success: true, data: withProxiedSources(c, cachedData, params), extractionTimeSec: 0 });
+      return c.json({ success: true, data: slim(withProxiedSources(c, cachedData, params)), extractionTimeSec: 0 });
     }
 
     const data = await getHianimeEpisodeSources({
@@ -89,7 +90,7 @@ export const hianimeEpisodeSourcesController = async (c) => {
     setCached(cacheKey, data);
 
     const extractionTimeSec = Number(((Date.now() - startTime) / 1000).toFixed(3));
-    return c.json({ success: true, data: withProxiedSources(c, data, params), extractionTimeSec });
+    return c.json({ success: true, data: slim(withProxiedSources(c, data, params)), extractionTimeSec });
   } catch (error) {
     const status = error.status || 500;
     return c.json({ success: false, error: error.message }, status);

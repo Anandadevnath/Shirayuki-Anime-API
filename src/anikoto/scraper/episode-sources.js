@@ -6,6 +6,9 @@ import {
 import { getAnikotoEpisodeServers } from './episode-servers.js';
 import { resolveEpisodeLink } from './megaplay.js';
 
+// anikoto skip data is [start, end]; hianime returns { start, end }.
+const toRange = (v) => (Array.isArray(v) ? { start: v[0], end: v[1] } : v ?? null);
+
 // Servers resolve through megaplay getSources. link-ids expire quickly, so the
 // whole chain runs fresh per request.
 export const getAnikotoEpisodeSources = async ({
@@ -43,8 +46,6 @@ export const getAnikotoEpisodeSources = async ({
 
   const base = {
     source: serverData.source,
-    animeId: serverData.animeId,
-    episode: serverData.episode,
     episodeId: serverData.episodeId,
     category: cat,
     server: null,
@@ -74,8 +75,8 @@ export const getAnikotoEpisodeSources = async ({
         streamResolved: true,
         link: resolved.link,
         tracks: resolved.tracks || [],
-        intro: resolved.intro,
-        outro: resolved.outro,
+        intro: toRange(resolved.intro),
+        outro: toRange(resolved.outro),
         referer: `${MEGAPLAY_BASE_URL}/`,
       };
     } catch (error) {

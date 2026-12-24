@@ -1,3 +1,4 @@
+import { slim } from '../../utils/slim.js';
 const cache = new Map();
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
@@ -25,14 +26,14 @@ export const wrapController = ({ cacheKey, handler }) => async (c) => {
     const cached = getCached(key);
     if (cached) {
       const extractionTimeSec = Number(((Date.now() - startTime) / 1000).toFixed(3));
-      return c.json({ success: true, data: cached, extractionTimeSec });
+      return c.json({ success: true, data: slim(cached), extractionTimeSec });
     }
 
     const data = await handler(c);
     setCached(key, data);
 
     const extractionTimeSec = Number(((Date.now() - startTime) / 1000).toFixed(3));
-    return c.json({ success: true, data, extractionTimeSec });
+    return c.json({ success: true, data: slim(data), extractionTimeSec });
   } catch (error) {
     const status = error.status || 500;
     return c.json({ success: false, error: error.message }, status);

@@ -93,45 +93,35 @@ export const getAnikotoAnimeDetails = async ({ animeId } = {}) => {
   const malScore = malRaw ? Number(malRaw) : null;
   const totalFromMeta = Number(String(firstOrNull(detailRows.Episodes) || '').replace(/\D/g, '')) || null;
 
-  const details = {
+  let episodesList = [];
+  if (parsed.id) episodesList = parseEpisodes(load(await fetchEpisodeListHtml(parsed.id, url)), slug);
+  const count = (flag) => (episodesList.length ? episodesList.filter((e) => e[flag]).length : null);
+  // Upstream writes "23m min"; hianime uses "23m".
+  const minutes = String(firstOrNull(detailRows.Duration) || '').match(/(\d+)\s*m/);
+
+  // Same keys/order as hianime /anime/:animeId.
+  return {
     source: url,
     id: parsed.id,
     slug,
     title: parsed.titleEl.text().trim() || null,
     jname: parsed.titleEl.attr('data-jp') || null,
-    aliases: parsed.aliases,
     alias: parsed.aliases.join('; ') || null,
     poster: parsed.poster,
     description: parsed.description,
     type: firstOrNull(detailRows.Type),
-    rating: parsed.rating,
+    rating: null, // anikoto only shows an age rating (PG-13); hianime's rating is numeric
     quality: parsed.quality,
+    episodes: { sub: count('hasSub') ?? totalFromMeta, dub: count('hasDub') },
     genres: toArray(detailRows.Genres),
     studios: toArray(detailRows.Studios),
     producers: toArray(detailRows.Producers),
     premiered: firstOrNull(detailRows.Premiered),
-    airedFrom: airedText ? String(airedText).split(' to ')[0]?.trim() || null : null,
-    airedTo: airedText && airedText.includes(' to ') ? String(airedText).split(' to ')[1]?.trim() || null : null,
+    aired: firstOrNull(airedText),
     status: firstOrNull(detailRows.Status),
-    duration: firstOrNull(detailRows.Duration),
+    duration: minutes ? `${minutes[1]}m` : null,
     malScore,
-    totalEpisodes: totalFromMeta,
-  };
-
-  let episodesList = [];
-  let ranges = [];
-  if (parsed.id) {
-    const listHtml = await fetchEpisodeListHtml(parsed.id, url);
-    const $ep = load(listHtml);
-    episodesList = parseEpisodes($ep, slug);
-    ranges = $ep('.ep-range').map((__, el) => $(el).attr('data-range')).get().filter(Boolean);
-  }
-
-  return {
-    ...details,
-    episodes: { total: episodesList.length || details.totalEpisodes },
-    ranges,
-    episodesList,
+    relations: [],
   };
 };
 
@@ -149,22 +139,15 @@ export const getAnikotoEpisodes = async ({ animeId } = {}) => {
   const $ = load(html);
   const numericId = readNumericId($);
 
-  let episodes = [];
-  let ranges = [];
-  if (numericId) {
-    const listHtml = await fetchEpisodeListHtml(numericId, url);
-    const $ep = load(listHtml);
-    episodes = parseEpisodes($ep, slug);
-    ranges = $ep('.ep-range').map((__, el) => $(el).attr('data-range')).get().filter(Boolean);
-  }
+  const episodes = numericId ? parseEpisodes(load(await fetchEpisodeListHtml(numericId, url)), slug) : [];
 
+  // Same keys as hianime /anime/:animeId/episodes; token/flags stay internal.
   return {
     source: url,
     id: numericId,
     slug,
     title: $('#w-info h1.title.d-title').first().text().trim() || null,
     totalEpisodes: episodes.length,
-    ranges,
-    episodes,
+    episodes: episodes.map(({ episode, episodeId, title, url: epUrl }) => ({ episode, episodeId, title, url: epUrl })),
   };
 };

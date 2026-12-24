@@ -1,0 +1,15 @@
+.env
+.env.*
+.mcp.json
+node_modules
+.venv
+__pycache__
+*.log
+save.txt
+dist
+.claude
+.kilo
+.playwright-mcp
+.serena
+.superpowers
+graphify-out

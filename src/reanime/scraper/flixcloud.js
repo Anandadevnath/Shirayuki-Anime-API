@@ -50,6 +50,23 @@ const readStringField = (haystack, name) => {
   return match ? match[1] : null;
 };
 
+// The embed config carries soft subtitles as a JS-literal array:
+//   subtitles:[{url:"…",language:"English",format:"ass",default:true},…]
+// Hardsub servers (e.g. HD-1) expose `subtitles:[]`. Map to the hianime track shape.
+export const parseSubtitles = (html) => {
+  // Match whole {...} entries: labels can contain `]` (e.g. "Full Subtitles [9volt]").
+  const list = (String(html).match(/subtitles:\[((?:\{[^{}]*\},?)*)\]/) || [])[1] || '';
+  return [...list.matchAll(/\{([^{}]*)\}/g)]
+    .map(([, body]) => ({
+      file: readStringField(body, 'url'),
+      label: readStringField(body, 'language') || 'Subtitle',
+      kind: 'captions',
+      format: readStringField(body, 'format'),
+      default: /default\s*:\s*true/.test(body),
+    }))
+    .filter((t) => t.file && /^https?:\/\//i.test(t.file));
+};
+
 export const readEmbedPayload = async (embedUrl) => {
   const { data } = await axios.get(embedUrl, {
     proxy: false,
@@ -76,7 +93,7 @@ export const readEmbedPayload = async (embedUrl) => {
     throw new Error('flixcloud embed is missing required crypto fields');
   }
 
-  return { seed, wasmB64, fragment1, iv, token, keyFragment2, fields };
+  return { seed, wasmB64, fragment1, iv, token, keyFragment2, fields, tracks: parseSubtitles(html) };
 };
 
 // Combine the three fragments via the page WASM module.
@@ -179,6 +196,6 @@ export const resolveFlixcloud = async (embedUrl) => {
   if (!/^https?:\/\//i.test(m3u8Url) || !m3u8Url.includes('.m3u8')) {
     throw new Error('flixcloud decryption produced an invalid m3u8 url');
   }
-  return { url: m3u8Url, playlistKey };
+  return { url: m3u8Url, playlistKey, tracks: payload.tracks };
 };
 

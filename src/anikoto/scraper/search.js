@@ -1,47 +1,6 @@
 import { load } from '../../utils/scrapper-deps.js';
-import { ANIKOTO_BASE_URL, pageGet, parseAnimeSlug } from '../_shared.js';
-
-const digits = (value) => {
-  const n = Number(String(value || '').replace(/\D/g, ''));
-  return Number.isFinite(n) ? n : null;
-};
-
-// Search results use the same grid-card as home (.ani.items .item).
-const parseSearchCard = ($) => (_, el) => {
-  const card = $(el);
-  const titleEl = card.find('.name.d-title, .name.d-title').first();
-  const img = card.find('img').first();
-  const hrefs = [];
-  card.find('a[href*="/watch/"]').each((_, a) => hrefs.push($(a).attr('href')));
-  const href = hrefs[0] || null;
-  const watchUrl = href ? href.replace(/\/ep-\d+.*$/, '') : null;
-  const parsed = parseAnimeSlug(watchUrl);
-  const left = card.find('.meta .inner .left, .meta .left');
-  const ep = (sel) => digits(left.find(sel).text());
-
-  const genres = card
-    .find('.genre a[href*="/genre/"]')
-    .map((__, a) => $(a).text().trim())
-    .get()
-    .filter(Boolean);
-
-  return {
-    id: card.find('[data-tip]').first().attr('data-tip') || null,
-    title: titleEl.text().trim() || img.attr('alt') || null,
-    jname: titleEl.attr('data-jp') || null,
-    poster: img.attr('src') || null,
-    url: watchUrl,
-    episodes: {
-      sub: ep('.ep-status.sub'),
-      dub: ep('.ep-status.dub'),
-      total: ep('.ep-status.total'),
-    },
-    type: (card.find('.meta .right').text().trim() || '').trim() || null,
-    genres,
-    slug: parsed?.slug || null,
-    animeId: parsed?.animeId || null,
-  };
-};
+import { ANIKOTO_BASE_URL, pageGet } from '../_shared.js';
+import { parseGridCard } from './home.js';
 
 // Bootstrap-style pagination (.pagination). Current page is marked .active,
 // Next/Last links carry rel="next"/rel="last" (or title="Next"/"Last").
@@ -92,9 +51,8 @@ export const getAnikotoSearch = async ({ q, page } = {}) => {
 
   return {
     source: url,
-    query: keyword,
+    results: $('.ani.items .item').map(parseGridCard($)).get(),
     pagination: parsePagination($, normalizedPage),
-    results: $('.ani.items .item').map(parseSearchCard($)).get(),
   };
 };
 
@@ -112,18 +70,10 @@ export const getAnikotoSearchSuggestion = async ({ q } = {}) => {
   const $ = load(html);
 
   const suggestions = $('.ani.items .item')
-    .map(parseSearchCard($))
+    .map(parseGridCard($))
     .get()
     .slice(0, 10)
-    .map((it) => ({
-      id: it.id,
-      title: it.title,
-      jname: it.jname,
-      poster: it.poster,
-      url: it.url,
-      type: it.type,
-      episodes: it.episodes,
-    }));
+    .map(({ id, title, jname, poster, type, url }) => ({ id, title, jname, poster, type, url }));
 
   return { query: keyword, suggestions };
 };

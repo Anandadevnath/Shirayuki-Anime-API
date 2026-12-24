@@ -1,9 +1,5 @@
 {
-  "functions": {
-    "api/**/*.js": {
-      "maxDuration": 60
-    }
-  },
+  "framework": "hono",
   "env": {
     "NODE_ENV": "production"
   }
