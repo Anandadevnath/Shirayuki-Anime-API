@@ -239,7 +239,7 @@ const CHEVRON = `<svg class="pgo" viewBox="0 0 24 24" width="15" height="15" fil
   stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
   aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
 
-const FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com" />
+export const FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap" />`;
 
@@ -337,7 +337,7 @@ const CLIENT_JS = `
   })();
 `;
 
-const BASE_CSS = `:root{
+export const BASE_CSS = `:root{
   /* Sode no Shirayuki tokens — glacial slate surfaces, one frost accent. */
   --base:oklch(0.07 0.012 250);
   --surface:oklch(0.12 0.013 250);
