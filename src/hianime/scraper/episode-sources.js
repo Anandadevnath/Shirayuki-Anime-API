@@ -72,7 +72,8 @@ export const getHianimeEpisodeSources = async ({ episodeId, animeEpisodeId, ep, 
         embed: candidate.embed || resolved.embed || null,
         streamResolved: true,
         link: resolved.link,
-        tracks: resolved.tracks || [],
+        // The seek-preview sprite track is no subtitle, and clients listed it as one.
+        tracks: (resolved.tracks || []).filter((t) => t.kind !== 'thumbnails'),
         intro: resolved.intro,
         outro: resolved.outro,
         // Per-host referer for the CDN (also used to build the proxy `ref`).

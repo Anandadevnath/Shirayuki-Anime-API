@@ -34,11 +34,9 @@ const parseItem = ($) => {
     const parsed = parseAnimeSlug(href) || {};
     return {
       id: parsed.id || null,
-      slug: parsed.slug || null,
       name: $wrap.find('.pi-name').first().text().trim() || $img.attr('alt') || null,
       poster: toAbsoluteUrl($img.attr('src') || $img.attr('data-src')),
       role: $wrap.find('.pi-cast').first().text().trim() || null,
-      url: href ? toAbsoluteUrl(href) : null,
     };
   };
 
@@ -83,8 +81,7 @@ export const getHianimeCharacters = async ({ animeId, limit } = {}) => {
 
   return {
     source: `${HIANIME_BASE_URL}/api/theme/anime/${id}/characters`,
-    id: String(id),
-    slug: parsed?.slug || null,
+    id: raw,
     total: typeof data?.total === 'number' ? data.total : characters.length,
     characters: capped,
   };

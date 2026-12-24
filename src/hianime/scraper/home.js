@@ -4,7 +4,7 @@ import {
   pageGet,
   toAbsoluteUrl,
   parseNumber,
-  parseAnimeSlug,
+  slugIdFromUrl,
 } from './_shared.js';
 import { extractFlwItems, parseFlwItem } from './cards.js';
 
@@ -17,7 +17,6 @@ const parseSpotlight = ($) =>
       const cover = detail.find('.film-poster-img').first().attr('src') || null;
       const name = detail.find('.desi-head-title').first();
       const watchHref = detail.find('a.btn-primary').first().attr('href') || null;
-      const parsed = parseAnimeSlug(watchHref) || parseAnimeSlug(detail.find('a').attr('href'));
 
       const scdItems = [];
       detail.find('.scd-item').each((__, s) => {
@@ -26,21 +25,17 @@ const parseSpotlight = ($) =>
       });
 
       return {
-        id: parsed?.id || null,
+        id: slugIdFromUrl(watchHref) || slugIdFromUrl(detail.find('a').attr('href')),
         title: name.text().trim() || null,
         jname: name.attr('data-jname') || name.attr('data-en') || null,
         banner: toAbsoluteUrl(cover),
         type: scdItems.find((s) => /^(TV|MOVIE|OVA|ONA|SPECIAL)$/i.test(s)) || null,
-        duration: scdItems.find((s) => /^\d+m$/.test(s)) || null,
-        releaseDate: scdItems.find((s) => /^[A-Z][a-z]{2} \d{1,2}, \d{4}$/.test(s)) || null,
         quality: detail.find('.quality').first().text().trim() || null,
         episodes: {
-          total: parseNumber(detail.find('.tick-eps').first().text()),
           sub: parseNumber(detail.find('.tick-sub').first().text()),
           dub: parseNumber(detail.find('.tick-dub').first().text()),
         },
         description: detail.find('.desi-description').first().text().trim() || null,
-        url: watchHref ? toAbsoluteUrl(watchHref) : null,
       };
     })
     .get();
@@ -51,16 +46,14 @@ const parseTrending = ($) =>
     .map((_, el) => {
       const item = $(el);
       const href = item.find('a.film-poster').first().attr('href') || null;
-      const parsed = parseAnimeSlug(href);
       const titleEl = item.find('.film-title, .dynamic-name').first();
       const img = item.find('.film-poster-img').first();
       return {
         rank: parseNumber(item.find('.number span').first().text()),
-        id: parsed?.id || null,
+        id: slugIdFromUrl(href),
         title: titleEl.text().trim() || img.attr('alt') || null,
         jname: titleEl.attr('data-jname') || titleEl.attr('data-en') || null,
         poster: toAbsoluteUrl(img.attr('data-src') || img.attr('src')),
-        url: href ? toAbsoluteUrl(href) : null,
       };
     })
     .get();
@@ -71,7 +64,7 @@ const parseFeaturedBlocks = ($) => {
   $('#anime-featured .anif-block').each((_, el) => {
     const block = $(el);
     const name = block.find('.anif-block-header').first().text().trim();
-    const items = extractFlwItems($, '.anif-block-ul li');
+    const items = extractFlwItems($, block.find('.anif-block-ul li'));
     if (name && items.length) blocks[name] = items;
   });
   return blocks;
@@ -92,23 +85,20 @@ const parseTopViewedCharts = ($) => {
           .find('a.film-poster, a.dynamic-name, a.film-name, a[href]')
           .first();
         const href = a.attr('href') || li.find('.film-name a').attr('href') || null;
-        const parsed = parseAnimeSlug(href);
         const nameEl = li.find('.dynamic-name, .film-name').first();
         const img = li.find('.film-poster-img').first();
         return {
           rank: parseNumber(li.find('.film-number, .film-number-wrap').first().text()),
-          id: parsed?.id || li.find('.film-poster').attr('data-id') || null,
+          id: slugIdFromUrl(href) || li.find('.film-poster').attr('data-id') || null,
           title: nameEl.text().trim() || img.attr('alt') || null,
           jname: nameEl.attr('data-jname') || nameEl.attr('data-en') || null,
           poster: toAbsoluteUrl(img.attr('data-src') || img.attr('src')),
           // The chart's `.fd-infor` tick row carries real sub/dub episode counts
           // (some entries only have sub). Missing ticks stay null.
           episodes: {
-            total: parseNumber(li.find('.tick-eps').first().text()),
             sub: parseNumber(li.find('.tick-sub').first().text()),
             dub: parseNumber(li.find('.tick-dub').first().text()),
           },
-          url: href ? toAbsoluteUrl(href) : null,
         };
       })
       .get()

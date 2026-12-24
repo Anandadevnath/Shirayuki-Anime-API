@@ -35,6 +35,18 @@ export const getHianimeSearch = async ({ q, page } = {}) => {
   return fetchListing({ path: `/search?${params.toString()}`, queryPage });
 };
 
+// Rankings hianime.at has no page for, built from its own listing filters
+// (score=8 means 7.5 to 8.49).
+const RANKINGS = new Map([
+  ['top-rated', { path: '/most-popular?score=9' }],
+  ['overrated', { path: '/most-popular?score=6' }],
+  // skipPages leaves out the well-known titles at the top of the band.
+  ['underrated', { path: '/most-popular?score=8&type=tv', skipPages: 19 }],
+  ['worst-rated', { path: '/most-popular?score=5&type=tv' }],
+  ['classics', { path: '/most-popular?score=8&type=tv&ey=2005' }],
+  ['most-watched', { path: '/filter?sort=most_viewed' }],
+]);
+
 // Curated lists under a top-level path (/az-list, /tv, /movie, /most-popular,
 // /top-airing, /upcoming). Mirrors the az-list listing surface.
 export const getHianimeBrowse = async ({ category, page } = {}) => {
@@ -45,7 +57,15 @@ export const getHianimeBrowse = async ({ category, page } = {}) => {
     throw err;
   }
   const queryPage = Math.max(1, Number(page) || 1);
-  return fetchListing({ path: `/${clean}?page=${queryPage}`, queryPage });
+  const ranking = RANKINGS.get(clean);
+  if (!ranking) return fetchListing({ path: `/${clean}?page=${queryPage}`, queryPage });
+
+  const { path, skipPages = 0 } = ranking;
+  const upstreamPage = queryPage + skipPages;
+  const listing = await fetchListing({ path: `${path}&page=${upstreamPage}`, queryPage: upstreamPage });
+  listing.pagination.currentPage -= skipPages;
+  listing.pagination.totalPages = Math.max(1, listing.pagination.totalPages - skipPages);
+  return listing;
 };
 
 export const getHianimeGenre = async ({ genre, page } = {}) => {

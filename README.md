@@ -99,19 +99,22 @@ Base URL: `http://localhost:4000/api/v2`
 | `/hianime` | Home — spotlight, trending, top-viewed charts, latest sections |
 | `/hianime/schedule` | Weekly release calendar |
 | `/hianime/browse/:category?page=1` | Curated pages (`az-list`, `most-popular`, `tv`, `movie`, …) |
+| `/hianime/browse/:ranking?page=1` | Rankings: `top-rated` (score 8.5+), `overrated` (popular but 5.5–6.5), `underrated` (7.5–8.5, best-known titles left out), `worst-rated` (4.5–5.5), `classics` (7.5–8.5, from 2005 or earlier), `most-watched` |
 | `/hianime/genre/:genre?page=1` | Titles by genre |
 | `/hianime/search?q=&page=1` | Keyword search |
 | `/hianime/search/suggestion?q=` | Autocomplete suggestions |
 | `/hianime/anime/:animeId` | Full metadata (synopsis, score, genres, rating) |
-| `/hianime/anime/:animeId/episodes` | Episode list with episode ids |
+| `/hianime/anime/:animeId/episodes` | Episode list with episode ids, plus titles where upstream has them |
 | `/hianime/anime/:animeId/seasons` | Franchise seasons |
 | `/hianime/anime/:animeId/characters?limit=` | Characters |
 | `/hianime/anime/:animeId/artists` | Staff |
-| `/hianime/anime/:animeId/art` | Title art, posters, characters, company |
+| `/hianime/anime/:animeId/art` | Studios/producers, characters with voice actors, lead company |
 | `/hianime/episode/servers?animeEpisodeId=&ep=1` | Sub/dub servers for an episode (`HD-1`, `HD-2`, …) |
 | `/hianime/episode/sources?animeEpisodeId=&ep=1&server=HD-1&category=sub` | m3u8 + subtitle tracks + intro/outro. `server` optional — resolvers are tried in order |
 | `/hianime/proxy?url=&ref=` | HLS playlist proxy (rewrites master → `stream.m3u8`) |
 | `/hianime/play?animeEpisodeId=&ep=1&server=&category=` | Built-in hls.js player page |
+
+The `id` of every anime is its slug-id (`one-piece-1`), ready to pass as `:animeId` or `animeEpisodeId`.
 
 ### Anikoto
 

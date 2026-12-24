@@ -5,6 +5,7 @@ import {
   themeGet,
   toAbsoluteUrl,
   parseAnimeSlug,
+  slugIdFromUrl,
 } from './_shared.js';
 import { parseFlwItem } from './cards.js';
 
@@ -67,7 +68,7 @@ export const weekdayFromIso = (iso) => {
 };
 
 // Parse a `schedule/day` response (`<ul class="tsl-schedule"> <li>` grid) into
-// slot objects: id (slug-id from the watch link) + title + jname + air time +
+// slot objects: id (slug-id from the watch link) + title + air time +
 // episode label. The theme endpoint returns these but no poster/type.
 const parseScheduleSlots = ($) =>
   $('ul.tsl-schedule > li')
@@ -78,7 +79,6 @@ const parseScheduleSlots = ($) =>
       return {
         id: slugIdFromUrl($a.attr('href')) || null,
         title: $name.text().trim() || null,
-        jname: $name.attr('data-jname') || null,
         airTime: $li.find('.time').first().text().trim() || null,
         episodeNumber: $li.find('.fd-play .btn-play').first().text().trim() || null,
       };
@@ -109,7 +109,7 @@ const pickScheduleDates = (widgetHtml) => {
 
 // Build the real weekday calendar from the theme schedule endpoint, enriching
 // each slot with poster/type from the card pool (matched by id).
-export const buildRealWeek = async ({ targets, metaById, metaByNumId, upcomingIds }) => {
+export const buildRealWeek = async ({ targets, metaById, metaByNumId }) => {
   const dayResults = await Promise.all(
     targets.map(async (date) => {
       const res = await themeGet(`/schedule/day?tzOffset=0&date=${date}`, `${HIANIME_BASE_URL}/home`);
@@ -133,16 +133,12 @@ export const buildRealWeek = async ({ targets, metaById, metaByNumId, upcomingId
         items.push({
           id: slot.id,
           title: slot.title || meta?.title || 'Untitled',
-          jname: slot.jname || meta?.jname || null,
           poster: meta?.poster || null,
           type: meta?.type || null,
           airTime: slot.airTime || null,
           episodeNumber: slot.episodeNumber || null,
-          status: null,
-          aired: null,
           premiereDate: date,
           weekday: day,
-          isUpcoming: upcomingIds.has(slot.id),
         });
       }
     }
@@ -175,20 +171,6 @@ const parseInfoRows = ($) => {
     }
   });
   return rows;
-};
-
-// Last path segment of an upstream URL is the canonical slug-id
-// ("https://hianime.at/one-piece-1" -> "one-piece-1"; poster links on some
-// listings are /watch/<slug-id>, which resolves to the same slug-id) — the id
-// the frontend uses for `/anime/:id` links.
-const slugIdFromUrl = (url) => {
-  if (!url) return null;
-  try {
-    const seg = new URL(url).pathname.split('/').filter(Boolean).pop();
-    return seg || null;
-  } catch {
-    return null;
-  }
 };
 
 // Bounded-concurrency map with a hard wall-clock deadline; a failed/expired
@@ -234,13 +216,12 @@ const indexCardPool = ($, bySlugId, byNumId) => {
     const item = parseFlwItem($)(_, el);
     const meta = {
       title: item.title || null,
-      jname: item.jname || null,
       poster: item.poster || null,
       type: item.type || null,
     };
-    const slugId = slugIdFromUrl(item.url);
-    if (slugId && !bySlugId.has(slugId)) bySlugId.set(slugId, meta);
-    if (item.id && !byNumId.has(item.id)) byNumId.set(item.id, meta);
+    const numId = parseAnimeSlug(item.id)?.id;
+    if (item.id && !bySlugId.has(item.id)) bySlugId.set(item.id, meta);
+    if (numId && !byNumId.has(numId)) byNumId.set(numId, meta);
   });
 };
 
@@ -318,17 +299,12 @@ export const getHianimeSchedule = async ({
   // Dedupe (airing wins) and cap, then enrich with detail-page rows.
   const seen = new Set();
   const candidates = [...airingItems, ...upcomingItems]
-    .map((item) => {
-      const id = slugIdFromUrl(item.url) || item.id;
-      return {
-        id,
-        title: item.title || item.jname,
-        jname: item.jname || null,
-        poster: item.poster || null,
-        type: item.type || null,
-        url: id ? `${HIANIME_BASE_URL}/${id}` : toAbsoluteUrl(item.url),
-      };
-    })
+    .map((item) => ({
+      id: item.id,
+      title: item.title || item.jname,
+      poster: item.poster || null,
+      type: item.type || null,
+    }))
     .filter((c) => {
       if (!c.id || seen.has(c.id)) return false;
       seen.add(c.id);
@@ -336,11 +312,7 @@ export const getHianimeSchedule = async ({
     });
   const capped = candidates.slice(0, airingLimit + upcomingLimit);
 
-  const airingIds = new Set(
-    airingItems
-      .map((i) => slugIdFromUrl(i.url) || i.id)
-      .filter((id, i, arr) => id && arr.indexOf(id) === i),
-  );
+  const airingIds = new Set(airingItems.map((i) => i.id));
 
   const details = await mapWithDeadline(
     capped,
@@ -368,12 +340,8 @@ export const getHianimeSchedule = async ({
     entries.push({
       id: candidate.id,
       title: candidate.title || detail.rows['English'] || detail.rows['Synonyms']?.[0] || 'Untitled',
-      jname: candidate.jname || null,
       poster: candidate.poster,
       type: candidate.type || null,
-      url: candidate.url,
-      status,
-      aired: airedRaw,
       premiereDate: isoDate(premiereDate),
       weekday: toWeekday(premiereDate),
       isUpcoming,
@@ -399,7 +367,8 @@ export const getHianimeSchedule = async ({
   // fill in every other slot the candidates don't cover.
   const metaById = new Map(capped.map((c) => [c.id, c]));
   for (const [slugId, meta] of poolBySlugId) if (!metaById.has(slugId)) metaById.set(slugId, meta);
-  const upcomingIds = new Set(upcoming.map((u) => u.id));
+  // isUpcoming/fromAiring only sort entries into the two lists above.
+  const toRow = ({ isUpcoming, fromAiring, ...row }) => row;
   let week;
   try {
     const widget = await themeGet('/schedule/widget?tzOffset=0', `${HIANIME_BASE_URL}/home`);
@@ -407,7 +376,6 @@ export const getHianimeSchedule = async ({
       targets: pickScheduleDates(widget?.html),
       metaById,
       metaByNumId: poolByNumId,
-      upcomingIds: upcomingIds,
     });
   } catch {
     week = null;
@@ -415,7 +383,7 @@ export const getHianimeSchedule = async ({
   if (!week) {
     week = [];
     for (const day of DAY_NAMES) {
-      const items = upcoming.filter((e) => e.weekday === day);
+      const items = upcoming.filter((e) => e.weekday === day).map(toRow);
       if (items.length) week.push({ day, items });
     }
   }
@@ -434,7 +402,7 @@ export const getHianimeSchedule = async ({
       tbd: upcoming.filter((e) => !e.premiereDate).length,
     },
     week,
-    airing,
-    upcoming,
+    airing: airing.map(toRow),
+    upcoming: upcoming.map(toRow),
   };
 };

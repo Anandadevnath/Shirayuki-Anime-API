@@ -6,6 +6,7 @@ import {
   toAbsoluteUrl,
   parseNumber,
   parseAnimeSlug,
+  slugIdFromUrl,
 } from './_shared.js';
 import { extractFlwItems } from './cards.js';
 
@@ -46,7 +47,6 @@ const parseDetailHeader = ($) => {
     const val = $(el).text().replace(/[^\d]/g, '');
     if (/tick-sub/.test(cls)) tickValues.sub = Number(val) || null;
     else if (/tick-dub/.test(cls)) tickValues.dub = Number(val) || null;
-    else if (/tick-eps/.test(cls)) tickValues.eps = Number(val) || null;
   });
 
   const plainItems = [];
@@ -62,12 +62,7 @@ const parseDetailHeader = ($) => {
     poster: toAbsoluteUrl(poster.attr('data-src') || poster.attr('src')),
     type: plainItems[0] || null,
     duration: plainItems[1]?.match(/^\d+m$/) ? plainItems[1] : null,
-    quality:
-      $('.tick-item.tick-quality').first().text().trim() ||
-      $('.anisc-detail .tick-item.tick-quality').text().trim() ||
-      null,
     episodes: {
-      total: tickValues.eps,
       sub: tickValues.sub,
       dub: tickValues.dub,
     },
@@ -88,8 +83,6 @@ export const getHianimeAnimeDetails = async ({ animeId } = {}) => {
   const html = await pageGet(url);
   const $ = load(html);
 
-  const parsed = parseAnimeSlug(clean);
-  const id = parsed?.id || $('meta[name="hi-anime-id"]').attr('content') || null;
   const info = parseInfoRows($);
   const header = parseDetailHeader($);
 
@@ -102,8 +95,7 @@ export const getHianimeAnimeDetails = async ({ animeId } = {}) => {
 
   return {
     source: url,
-    id,
-    slug: parsed?.slug || null,
+    id: slugIdFromUrl(url),
     title: header.title,
     jname: header.jname,
     alias: info['Synonyms'] || header.jname || null,
@@ -111,7 +103,6 @@ export const getHianimeAnimeDetails = async ({ animeId } = {}) => {
     description,
     type: header.type,
     rating: header.rating,
-    quality: header.quality,
     episodes: header.episodes,
     genres: toArray(info['Genres']),
     studios: toArray(info['Studios']),
@@ -156,21 +147,19 @@ export const getHianimeEpisodes = async ({ animeId, episodeId } = {}) => {
   const episodes = $('.ss-list .ep-item')
     .map((_, el) => {
       const a = $(el);
-      const num = parseNumber(a.attr('data-number'));
+      const title = String(a.attr('title') || '').trim();
       return {
-        episode: num,
+        episode: parseNumber(a.attr('data-number')),
         episodeId: a.attr('data-id') || null,
-        title: `Episode ${num}`,
-        url: a.attr('href') ? toAbsoluteUrl(a.attr('href')) : null,
+        // Unnamed episodes come as "Episode N", which only repeats `episode`.
+        title: /^episode\s+\d+$/i.test(title) ? null : title || null,
       };
     })
     .get();
 
   return {
     source: `${HIANIME_BASE_URL}/api/theme/episode/list/${id}`,
-    id,
-    slug: parsed?.slug || null,
-    title: $('.film-name').first().text().trim() || null,
+    id: raw,
     totalEpisodes: episodes.length,
     episodes,
   };

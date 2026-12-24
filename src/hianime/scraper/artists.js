@@ -1,9 +1,5 @@
 import { load } from '../../utils/scrapper-deps.js';
-import {
-  HIANIME_BASE_URL,
-  pageGet,
-  toAbsoluteUrl,
-} from './_shared.js';
+import { HIANIME_BASE_URL, pageGet } from './_shared.js';
 
 // Artists from the detail page `.anisc-info`. Studios and Producers rows are
 // laid out as <div class="item item-title"> with <span class="item-head">
@@ -20,16 +16,9 @@ export const parseAniscArtists = ($) => {
     const kind = head === 'Studios' ? 'studio' : 'producer';
 
     $item.find('a.name, a').each((__, a) => {
-      const $a = $(a);
-      const name = $a.text().replace(/\s+/g, ' ').trim();
-      const href = $a.attr('href') || null;
+      const name = $(a).text().replace(/\s+/g, ' ').trim();
       if (!name) return;
-      const entry = {
-        name,
-        slug: href ? String(href).split('/').pop() || null : null,
-        kind,
-        url: href ? toAbsoluteUrl(href) : null,
-      };
+      const entry = { name, kind };
       artists.push(entry);
       if (kind === 'studio' && !company) company = entry;
     });
@@ -51,5 +40,5 @@ export const getHianimeArtists = async ({ animeId } = {}) => {
   const $ = load(html);
   const { artists, company } = parseAniscArtists($);
 
-  return { source: url, total: artists.length, artists, company };
+  return { source: url, artists, company };
 };

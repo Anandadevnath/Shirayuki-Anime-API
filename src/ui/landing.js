@@ -65,10 +65,21 @@ export const API_CATALOG = {
             { label: 'Home', path: '/api/v2/hianime', desc: 'Spotlight, trending, featured blocks, top-viewed charts & latest sections.' },
             { label: 'Browse', path: '/api/v2/hianime/browse/az-list?page=1', desc: 'Curated / category listing pages (az-list, most-popular, tv, movie...).' },
             { label: 'Anime details', path: '/api/v2/hianime/anime/one-piece-1', desc: 'Synopsis, score, genres, rating & metadata from the detail page.' },
-            { label: 'Episodes', path: '/api/v2/hianime/anime/one-piece-1/episodes', desc: 'Full episode list with episode ids and watch URLs.' },
+            { label: 'Episodes', path: '/api/v2/hianime/anime/one-piece-1/episodes', desc: 'Full episode list with episode ids, plus titles where upstream has them.' },
             { label: 'Seasons', path: '/api/v2/hianime/anime/one-piece-1/seasons', desc: 'Franchise seasons derived from search: base-title, season markers, stable ordering.' },
-            { label: 'Art (watching)', path: '/api/v2/hianime/anime/one-piece-1/art', desc: 'Bundle for the anime being watched: title art + sibling posters, artists, characters & company.' },
+            { label: 'Art (watching)', path: '/api/v2/hianime/anime/one-piece-1/art', desc: 'Bundle for the anime being watched: studios & producers, characters with voice actors, lead company.' },
             { label: 'Schedule', path: '/api/v2/hianime/schedule', desc: 'Weekly release calendar: weekday-premiere buckets, upcoming premieres (date-sorted) and currently airing.' },
+          ],
+        },
+        {
+          title: 'Rankings',
+          items: [
+            { label: 'Top rated', path: '/api/v2/hianime/browse/top-rated?page=1', desc: 'Scored 8.5 and up, most popular first.' },
+            { label: 'Overrated', path: '/api/v2/hianime/browse/overrated?page=1', desc: 'Scored only 5.5 to 6.5, most popular first.' },
+            { label: 'Underrated', path: '/api/v2/hianime/browse/underrated?page=1', desc: 'TV series scored 7.5 to 8.5, leaving out the best-known ones.' },
+            { label: 'Worst rated', path: '/api/v2/hianime/browse/worst-rated?page=1', desc: 'TV series scored 4.5 to 5.5, most popular first.' },
+            { label: 'Classics', path: '/api/v2/hianime/browse/classics?page=1', desc: 'TV series from 2005 or earlier scored 7.5 to 8.5, most popular first.' },
+            { label: 'Most watched', path: '/api/v2/hianime/browse/most-watched?page=1', desc: 'Most viewed on HiAnime, by its own sort.' },
           ],
         },
         {

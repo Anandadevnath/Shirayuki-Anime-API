@@ -23,8 +23,6 @@ import { extractFlwItems } from './cards.js';
 //    is only a fallback ("2nd Season", "S2", …);
 //  - include franchise MOVIES (type = MOVIE + base prefix) and interleave them
 //    chronologically with the seasons using each entry's detail-page release date.
-//    This is opt-in (`includeMovies` + `withDates`), so the cheap sibling-only path
-//    used by /art stays exactly as before.
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Tidy: lowercase, collapse non-alphanumerics to single spaces.
@@ -117,8 +115,7 @@ const isFranchiseMovie = (card, base) => {
 // Slug is authoritative; title is the fallback; the exact base is Season 1.
 const seasonOf = (card, base) => {
   if (!isPureSeasonTitle(card.title, base)) return null;
-  const slug = card.url ? String(card.url).split('/').pop() : '';
-  const fromSlug = parseSlugSeason(slug);
+  const fromSlug = parseSlugSeason(card.id);
   if (fromSlug != null) return fromSlug;
   const fromTitle = parseTitleSeason(card.title);
   if (fromTitle != null) return fromTitle;
@@ -199,28 +196,9 @@ export const getHianimeSeasons = async ({ animeId } = {}) => {
   const detailUrl = `${HIANIME_BASE_URL}/${clean}`;
   const detailHtml = await pageGet(detailUrl);
   const $ = load(detailHtml);
-  const fullTitle = parseAnimeFullTitle($);
-  return searchFranchiseSeasons({
-    fullTitle,
-    clean,
-    detailUrl,
-    includeMovies: true,
-    withDates: true,
-  });
-};
-
-// Shared franchise discovery. Callers who already hold the detail page may
-// skip the re-fetch by providing fullTitle + clean + detailUrl directly.
-export const searchFranchiseSeasons = async ({
-  fullTitle,
-  clean,
-  detailUrl,
-  includeMovies = false,
-  withDates = false,
-}) => {
-  const base = toBaseTitle(fullTitle);
+  const base = toBaseTitle(parseAnimeFullTitle($));
   if (!base) {
-    return { source: detailUrl, total: 0, seasons: [] };
+    return { source: detailUrl, seasons: [] };
   }
 
   // Search the plain base (so the base = Season 1 is found) and the base +
@@ -236,38 +214,29 @@ export const searchFranchiseSeasons = async ({
       const found = extractFlwItems($page, '#main-content .flw-item');
       if (!found.length) break;
       for (const card of found) {
-        const slugId = card.url ? String(card.url).split('/').pop() : (card.id && `${card.id}`) || '';
-        if (!slugId || seen.has(slugId)) continue;
-        seen.add(slugId);
+        if (!card.id || seen.has(card.id)) continue;
+        seen.add(card.id);
         cards.push(card);
       }
       if (found.length < 25) break; // last page — stop early
     }
   }
 
-  // Keep pure franchise seasons plus (optionally) franchise movies.
+  // Keep pure franchise seasons plus franchise movies.
   const seasons = [];
   for (const card of cards) {
     const isSeasonLike = isPureSeasonTitle(card.title, base);
-    const isMovieLike = includeMovies && isFranchiseMovie(card, base);
+    const isMovieLike = isFranchiseMovie(card, base);
     if (!isSeasonLike && !isMovieLike) continue; // spin-off / ONA / subtitled extra
-    const slugId = card.url ? String(card.url).split('/').pop() : (card.id && `${card.id}`) || '';
-    if (!slugId) continue;
     const season = isSeasonLike ? seasonOf(card, base) : null;
     const part = isSeasonLike ? parsePartNumber(card.title) : null;
-    const slugIdFromUrl = card.url ? String(card.url).split('/').pop() : null;
-    const isCurrent = currentIdOf(clean)
-      ? String(card.id) === String(currentIdOf(clean))
-      : !!slugIdFromUrl && slugIdFromUrl === (clean.split('/').pop() || '');
     seasons.push({
-      id: slugId,
+      id: card.id,
       title: card.title,
-      jname: card.jname,
       poster: card.poster,
       type: card.type,
       episodes: card.episodes,
-      year: null,
-      isCurrent,
+      isCurrent: currentIdOf(card.id) === currentIdOf(clean),
       isMovie: isMovieLike,
       season,
       part,
@@ -277,7 +246,7 @@ export const searchFranchiseSeasons = async ({
 
   // Chronological interleave: fetch each entry's release date in parallel
   // (bounded concurrency) and sort by it so movies land between the right seasons.
-  if (withDates && seasons.length > 1) {
+  if (seasons.length > 1) {
     const dates = await mapLimit(seasons, 4, (s) => fetchReleaseDate(s.id));
     seasons.forEach((s, i) => (s._date = dates[i]));
   }
@@ -306,9 +275,6 @@ export const searchFranchiseSeasons = async ({
 
   return {
     source: `${HIANIME_BASE_URL}/search?keyword=${encodeURIComponent(base)}`,
-    keyword: base,
-    base,
-    total: seasons.length,
     seasons,
   };
 };

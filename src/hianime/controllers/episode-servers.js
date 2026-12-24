@@ -17,6 +17,9 @@ const getCached = (key) => {
 const setCached = (key, value) =>
   episodeServersCache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
 
+// Clients pick a server by name or id; embed/hash are only for the sources scraper.
+const toPublic = (list) => list.map(({ name, serverId }) => ({ name, serverId }));
+
 export const hianimeEpisodeServersController = async (c) => {
   try {
     const startTime = Date.now();
@@ -37,7 +40,8 @@ export const hianimeEpisodeServersController = async (c) => {
       return c.json({ success: true, data: slim(cachedData), extractionTimeSec: 0 });
     }
 
-    const data = await getHianimeEpisodeServers({ episodeId, animeEpisodeId, ep });
+    const { servers, ...rest } = await getHianimeEpisodeServers({ episodeId, animeEpisodeId, ep });
+    const data = { ...rest, servers: { sub: toPublic(servers.sub), dub: toPublic(servers.dub) } };
     setCached(cacheKey, data);
 
     const extractionTimeSec = Number(((Date.now() - startTime) / 1000).toFixed(3));

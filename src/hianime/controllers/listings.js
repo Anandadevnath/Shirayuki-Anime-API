@@ -66,12 +66,7 @@ export const hianimeArtistsController = wrapController({
 });
 
 export const hianimeArtController = wrapController({
-  cacheKey: (c) =>
-    `art:${c.req.param('animeId')}:${c.req.query('charLimit') || ''}:${c.req.query('artLimit') || ''}`,
+  cacheKey: (c) => `art:${c.req.param('animeId')}:${c.req.query('charLimit') || ''}`,
   handler: (c) =>
-    getHianimeArt({
-      animeId: c.req.param('animeId'),
-      charactersLimit: c.req.query('charLimit'),
-      artLimit: c.req.query('artLimit'),
-    }),
+    getHianimeArt({ animeId: c.req.param('animeId'), charactersLimit: c.req.query('charLimit') }),
 });

@@ -79,6 +79,20 @@ export const parseAnimeSlug = (raw) => {
   return { slug: clean, id: null };
 };
 
+// Last path segment of an upstream URL is the canonical slug-id
+// ("https://hianime.at/one-piece-1" -> "one-piece-1"; poster links on some
+// listings are /watch/<slug-id>, which resolves to the same slug-id) — the id
+// the frontend uses for `/anime/:id` links.
+export const slugIdFromUrl = (url) => {
+  if (!url) return null;
+  try {
+    const seg = new URL(url, HIANIME_BASE_URL).pathname.split('/').filter(Boolean).pop();
+    return seg || null;
+  } catch {
+    return null;
+  }
+};
+
 // Map a query value to a Hianime server name. Defaults to HD-1.
 // Accepts HD-1..HD-5 (both with/without dash) and returns the canonical name,
 // or falls back to HD-1 when the value is empty/unrecognized.
