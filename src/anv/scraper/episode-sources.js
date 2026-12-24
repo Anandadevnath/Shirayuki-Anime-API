@@ -1,8 +1,9 @@
-import { anvPost, getSessionCookie, invalidateSession, absoluteUrl, httpError, ANV_BASE_URL } from '../_shared.js';
+import { anvPost, anvGetRaw, getSessionCookie, invalidateSession, absoluteUrl, httpError, ANV_BASE_URL } from '../_shared.js';
 import { getAnvAnime } from './catalog.js';
 import { getSkipTimes } from '../../utils/aniskip.js';
 
 const SLUG_CACHE_TTL_MS = 10 * 60 * 1000;
+const PROBE_TIMEOUT_MS = 8000;
 const slugToIds = new Map(); // slug -> { anvId, malId, expiresAt }
 
 // /api/episode wants anv's numeric id; accept either that or the slug.
@@ -27,9 +28,38 @@ const requestEpisode = async (body, referer) => {
   return anvPost('/api/episode', body, { cookie: await getSessionCookie(), referer });
 };
 
-const pickByIdOrLabel = (list, wanted) => {
+const findByIdOrLabel = (list, wanted) => {
   const key = String(wanted || '').toLowerCase();
-  return list.find((s) => s.id.toLowerCase() === key || s.label.toLowerCase() === key) || list[0];
+  return list.find((s) => s.id.toLowerCase() === key || s.label.toLowerCase() === key);
+};
+
+// A server can hand out a valid playlist while all its segments return 503,
+// so follow the playlist down to the first segment.
+const isPlayable = async (source, cookie) => {
+  try {
+    let url = absoluteUrl(source.url);
+    for (let depth = 0; depth < 3; depth += 1) {
+      const res = await anvGetRaw(url, cookie, PROBE_TIMEOUT_MS);
+      if (res.status !== 200) return false;
+      const body = Buffer.from(res.data);
+      if (body.subarray(0, 7).toString() !== '#EXTM3U') return body.length > 0;
+      const child = body.toString('utf-8').split('\n').map((l) => l.trim()).find((l) => l && !l.startsWith('#'));
+      if (!child) return false;
+      url = new URL(child, url).toString();
+    }
+  } catch {
+    // Timeout or network error: treat as not playable.
+  }
+  return false;
+};
+
+// anv lists its preferred server first; keep that order and skip dead ones.
+const firstPlayable = async (list) => {
+  const cookie = await getSessionCookie();
+  for (const source of list) {
+    if (await isPlayable(source, cookie)) return source;
+  }
+  return list[0];
 };
 
 const parseEpisode = (ep) => {
@@ -103,7 +133,7 @@ export const getAnvEpisodeSources = async ({ animeId, ep, category = 'sub', serv
   const pool = variant?.sources || [];
   if (!pool.length) return { ...base, reason: 'resolution-failed', note: 'No sources for this episode' };
 
-  const chosen = pickByIdOrLabel(pool, server);
+  const chosen = findByIdOrLabel(pool, server) || (await firstPlayable(pool));
   return {
     ...base,
     category: variant.id,

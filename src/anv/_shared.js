@@ -68,10 +68,10 @@ export const anvPost = (path, body, { cookie, referer } = {}) =>
     headers: { ...baseHeaders(cookie, referer), 'Content-Type': 'application/json' },
   });
 
-export const anvGetRaw = (url, cookie) =>
+export const anvGetRaw = (url, cookie, timeout = 30000) =>
   axios.get(url, {
     proxy: false,
-    timeout: 30000,
+    timeout,
     responseType: 'arraybuffer',
     maxRedirects: 5,
     validateStatus: () => true,
