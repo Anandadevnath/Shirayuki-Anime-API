@@ -10,6 +10,7 @@ export const API_CATALOG = {
       id: 'hianime',
       name: 'HiAnime',
       accent: '#f472b6',
+      site: 'https://hianime.at',
       source: 'hianime.at scrape + MegaPlay',
       groups: [
         {
@@ -58,6 +59,7 @@ export const API_CATALOG = {
       id: 'anikoto',
       name: 'Anikoto',
       accent: '#34d399',
+      site: 'https://anikototv.to',
       source: 'anikototv.to scrape + MegaPlay',
       groups: [
         {
@@ -107,6 +109,7 @@ export const API_CATALOG = {
       id: 'animex',
       name: 'Animex',
       accent: '#60a5fa',
+      site: 'https://animex.one',
       source: 'animex.one GraphQL + pp player API',
       groups: [
         {
@@ -155,6 +158,7 @@ export const API_CATALOG = {
       id: 'reanime',
       name: 'Re:ANIME',
       accent: '#f59e0b',
+      site: 'https://reanime.cz',
       source: 'reanime.cz public JSON API',
       groups: [
         {
@@ -204,6 +208,7 @@ export const API_CATALOG = {
       id: 'anv',
       name: 'anv',
       accent: '#22c55e',
+      site: 'https://anv.to',
       source: 'anv.to catalog API + Scrapling session cookie',
       groups: [
         {
@@ -252,6 +257,7 @@ export const API_CATALOG = {
       id: 'anikage',
       name: 'anikage',
       accent: '#f97316',
+      site: 'https://anikage.cc',
       source: 'anikage.cc JSON API',
       groups: [
         {
@@ -300,6 +306,7 @@ export const API_CATALOG = {
       id: 'miruro',
       name: 'miruro',
       accent: '#14b8a6',
+      site: 'https://www.miruro.cx',
       source: 'miruro.cx JSON API',
       groups: [
         {
@@ -584,6 +591,8 @@ a{color:inherit;text-decoration:none}
 .phead h1{font-family:var(--font-display);font-weight:800;letter-spacing:-.028em;
   font-size:clamp(1.85rem,3.8vw,2.4rem);line-height:1.1;margin:0 0 7px}
 .phead .src{margin:0;color:var(--muted);font-size:13.5px}
+.pmeta .site{border-bottom:1px solid var(--line)}
+.pmeta .site:hover{border-color:currentColor}
 .pmeta{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:11px;
   font-family:var(--font-accent);font-size:12.5px;color:var(--faint)}
 .pmeta .path{color:var(--frost)}
@@ -755,6 +764,7 @@ ${FONTS}
         <h1>${esc(p.name)}</h1>
         <p class="src">${esc(p.source)}</p>
         <div class="pmeta">
+          <a class="site" href="${esc(p.site)}" target="_blank" rel="noopener noreferrer">${esc(new URL(p.site).host)} ↗</a>
           <span class="path">/api/v2/${esc(p.id)}</span>
           <span>${total} endpoints</span>
           <span>${p.groups.length} groups</span>
