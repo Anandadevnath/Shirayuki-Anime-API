@@ -22,14 +22,15 @@ export const skipAt = (time, { intro, outro }) => {
   return null;
 };
 
-// One group per provider, in the order that the API lists them. Auto has no provider and is left out.
-export const groupByProvider = (servers) => {
-  const groups = new Map();
-  for (const server of servers) {
-    if (!server.provider) continue;
-    groups.set(server.provider, [...(groups.get(server.provider) || []), server]);
-  }
-  return [...groups];
+// Server names without their provider. Auto is left out, and a name that comes again gets a number: "HD-1 (2)".
+export const labelServers = (servers) => {
+  const seen = new Map();
+  return servers.filter(({ provider }) => provider).map((server) => {
+    const label = server.serverId.slice(server.provider.length + 1);
+    const count = (seen.get(label.toLowerCase()) || 0) + 1;
+    seen.set(label.toLowerCase(), count);
+    return { ...server, label: count > 1 ? `${label} (${count})` : label };
+  });
 };
 
 // Providers disagree about the default track, so prefer English, and full dialogue over signs or episode names.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseHash, toHash, chunk, skipAt, groupByProvider, pickTrack } from './lib.js';
+import { parseHash, toHash, chunk, skipAt, labelServers, pickTrack } from './lib.js';
 
 test('hash routes survive ids with ~, / and spaces', () => {
   const parts = ['watch', 'anikoto~a b/c', 'anikoto~a b/c~1'];
@@ -22,10 +22,9 @@ test('skipAt finds the part that is playing', () => {
   assert.equal(skipAt(0, { intro: { start: 0, end: 0 } }), null);
 });
 
-test('groupByProvider leaves out Auto', () => {
-  const a = { provider: 'a', serverId: 'a:1' };
-  const b = { provider: 'b', serverId: 'b:1' };
-  assert.deepEqual(groupByProvider([{ serverId: 'auto' }, a, b, a]), [['a', [a, a]], ['b', [b]]]);
+test('labelServers hides providers and numbers equal names', () => {
+  const servers = [{ serverId: 'auto' }, { provider: 'animex', serverId: 'animex:nero' }, { provider: 'anikoto', serverId: 'anikoto:VidPlay' }, { provider: 'xanime', serverId: 'xanime:Vidplay' }];
+  assert.deepEqual(labelServers(servers).map(({ label }) => label), ['nero', 'VidPlay', 'Vidplay (2)']);
 });
 
 test('pickTrack prefers full English subtitles', () => {

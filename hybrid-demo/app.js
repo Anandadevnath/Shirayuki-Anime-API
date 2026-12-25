@@ -1,4 +1,4 @@
-import { parseHash, toHash, chunk, skipAt, groupByProvider, pickTrack } from './lib.js';
+import { parseHash, toHash, chunk, skipAt, labelServers, pickTrack } from './lib.js';
 
 const API = 'http://localhost:4000/api/v2/hybrid';
 const EPISODES_PER_RANGE = 100;
@@ -406,7 +406,7 @@ const watch = async ([animeId = '', episodeId], signal) => {
   const drawRoute = (data) =>
     route.replaceChildren(
       h('p', {}, data.switched ? 'The server you picked did not answer in time. Playing ' : 'Playing ',
-        h('strong', {}, data.server), data.quality ? ` in ${data.quality}` : ''),
+        h('strong', {}, labelServers(found?.[category] || []).find(({ name }) => name === data.server)?.label || 'the best server'), data.quality ? ` in ${data.quality}` : ''),
       h('p', {}, data.tracks.length ? `${data.tracks.length} subtitle ${data.tracks.length === 1 ? 'track' : 'tracks'}, listed in the player menu` : 'No separate subtitles'));
 
   async function play() {
@@ -420,7 +420,6 @@ const watch = async ([animeId = '', episodeId], signal) => {
       const data = await get(`/episode/sources?episodeId=${enc(episodeId)}&category=${category}${server ? `&server=${enc(server)}` : ''}`, mine);
       playing = data;
       say();
-      drawRoute(data);
       drawServers();
       const main = category === 'sub' ? pickTrack(data.tracks) : null; // a dub starts without subtitles
       video.append(...data.tracks.map((track) => h('track', { kind: 'subtitles', src: track.file, label: track.label || 'Subtitles', default: track === main })));
@@ -452,12 +451,14 @@ const watch = async ([animeId = '', episodeId], signal) => {
             },
           }, name === 'sub' ? 'Subbed' : 'Dubbed'))),
         found && h('button', { type: 'button', onclick: loadServers }, 'Check again')),
-      h('div', { className: 'provider' }, h('span', {}, 'Best one'), h('div', {}, option('Auto', null))),
-      ...groupByProvider(list).map(([provider, items]) =>
-        h('div', { className: 'provider', 'data-live': playing?.provider === provider && 'true' },
-          h('span', {}, provider),
-          h('div', {}, items.map((item) => option(item.serverId.slice(provider.length + 1), item.serverId))))),
-      ...(found ? (list.length ? [] : [h('p', {}, `No provider lists a ${category} server for this episode.`)]) : [h('p', {}, 'Asking every provider which servers it has')]));
+      h('div', { className: 'provider' }, h('span', {}, 'Hybrid'),
+        h('div', {}, option('Auto', null), labelServers(list).map((item) => {
+          const button = option(item.label, item.serverId);
+          button.toggleAttribute('data-live', item.name === playing?.server);
+          return button;
+        }))),
+      ...(found ? (list.length ? [] : [h('p', {}, `No ${category} server is listed for this episode.`)]) : [h('p', {}, 'Looking for more servers')]));
+    if (playing) drawRoute(playing); // the name of the server is known once the list is here
   }
 
   async function loadServers() {

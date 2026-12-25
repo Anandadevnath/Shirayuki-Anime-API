@@ -158,12 +158,11 @@ video { width: 100%; height: 100%; display: block; }
 .route { min-height: 3rem; color: var(--muted); }
 .route strong { color: var(--frost); }
 .servers { gap: .4rem; }
-.provider { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); align-items: center; padding: .45rem .7rem; border-radius: 12px; }
+.provider { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: baseline; padding: .45rem 0; }
 .provider > span { color: var(--muted); }
 .provider > div { display: flex; flex-wrap: wrap; gap: .35rem; }
 .provider button { padding: .28rem .75rem; font-size: 13px; }
-.provider[data-live] { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--frost); }
-.provider[data-live] > span { font-weight: 600; color: var(--frost); }
+.provider button[data-live]:not([aria-pressed=true]) { border-color: var(--frost); color: var(--frost); }
 .about { grid-template-columns: auto minmax(0, 1fr); }
 .about > div { display: grid; gap: .5rem; }
 .about a { font-weight: 600; }
