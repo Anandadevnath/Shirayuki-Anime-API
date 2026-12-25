@@ -15,12 +15,13 @@ const fetchListing = async ({ path, queryPage }) => {
   const $ = load(html);
   const results = listResults($);
   const heading = $('#main-content .cat-heading').first().text().trim() || null;
-  return {
-    source: url,
-    heading,
-    results,
-    pagination: extractPagination($, queryPage),
-  };
+  const pagination = extractPagination($, queryPage);
+  // Pages past the end have no page links, so only page 1 tells the real total.
+  if (!results.length && queryPage > 1) {
+    const first = load(await pageGet(url.replace(/page=\d+$/, 'page=1')));
+    pagination.totalPages = extractPagination(first).totalPages;
+  }
+  return { source: url, heading, results, pagination };
 };
 
 export const getHianimeSearch = async ({ q, page } = {}) => {

@@ -2,7 +2,7 @@ import { apiGet, mapMedia } from '../_shared.js';
 import { genreName, notFound, toCard, toPage } from '../../utils/anime-shape.js';
 import { createReadOnce, rankingPage, readPages } from '../../utils/rankings.js';
 
-const PER_PAGE = 30;
+const PER_PAGE = 24; // same as the site's own browse page
 const MAX_PER_PAGE = 100;
 
 // Upstream honors sort, status, format, season, genres, yearMin, yearMax and
@@ -89,5 +89,6 @@ export const getAnikageBrowse = async ({ category, page }) => {
     const known = [...CATEGORIES.keys(), ...RANKINGS.keys()].join(', ');
     throw notFound(`Unknown category "${category}". Use one of: ${known}`);
   }
-  return listing({ page, ...filters });
+  // Like the site's own browse page. Without it, upstream leaves out about 1,400 adult titles.
+  return listing({ page, adult: true, ...filters });
 };

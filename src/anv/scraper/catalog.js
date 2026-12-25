@@ -19,7 +19,7 @@ import {
 } from '../../utils/anime-shape.js';
 import { createReadOnce, rankingPage, readPages } from '../../utils/rankings.js';
 
-const PER_PAGE = 30;
+const PER_PAGE = 28; // same as the site's own browse page
 const MAX_PER_PAGE = 50;
 
 const readPage = async (operation, variables) => {

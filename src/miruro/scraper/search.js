@@ -3,9 +3,10 @@ import { GENRES } from '../../anikage/scraper/search.js';
 import { badRequest, genreName, notFound, toCard, toPage } from '../../utils/anime-shape.js';
 import { createReadOnce, rankingPage } from '../../utils/rankings.js';
 
-const CURSOR_TTL_MS = 10 * 60 * 1000;
-// shortcut: a request walks at most 20 pages past the known ones, raise it if clients jump further ahead.
-const MAX_WALK = 20;
+const CURSOR_TTL_MS = 45 * 60 * 1000; // upstream still took a cursor after 53 minutes
+// shortcut: a request walks at most 100 pages past the known ones (about 35 seconds), raise it if
+// clients jump further ahead.
+const MAX_WALK = 100;
 
 // Upstream pages by cursor only, so remember the cursor of each page of a list.
 const cursorLists = new Map(); // query -> [cursor of page 1, page 2, ...]

@@ -221,7 +221,7 @@ Anime ids are the site's own short codes (`kryiqaEgBJ`) and are case-sensitive.
 |----------|-------------|
 | `/anikage` | Home — spotlight, trending, top airing, popular, most viewed (day and week), latest episodes, upcoming |
 | `/anikage/schedule` | Release calendar for the next 7 days (UTC), plus airing and upcoming titles |
-| `/anikage/browse/:category?page=1` | `az-list`, `most-popular`, `top-airing`, `upcoming`, `tv`, `movie`, `ova`, `ona`, `special` |
+| `/anikage/browse/:category?page=1` | `az-list`, `most-popular`, `top-airing`, `upcoming`, `tv`, `movie`, `ova`, `ona`, `special`. Includes adult titles, like the site |
 | `/anikage/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+), `overrated` (5.5–6.5, among the 600 most popular titles), `underrated` (TV, 7.5–8.5, best-known titles left out), `worst-rated` (TV under 5.5, lowest first), `classics` (TV from 2005 or earlier, 7.5+) |
 | `/anikage/genre/:genre?page=1` | Titles by genre (`action`, `slice-of-life`, …) |
 | `/anikage/search?q=&page=1` | Keyword search |
@@ -242,7 +242,7 @@ Anime ids are the site's own short codes (`kryiqaEgBJ`) and are case-sensitive.
 
 Anime ids are AniList ids (`154587`). The few titles without one use the site's own
 32-character id. Lists have 15 titles per page and no `totalPages` (`underrated` has 30
-and gives it), and one request can go at most 20 pages past the last page that was read.
+and gives it), and one request can go at most 100 pages past the last page that was read (about 35 seconds).
 
 | Endpoint | Description |
 |----------|-------------|
