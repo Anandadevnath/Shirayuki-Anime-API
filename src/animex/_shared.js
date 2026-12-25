@@ -97,8 +97,8 @@ const unflattenDevalue = (flat) => {
 
     if (Array.isArray(value)) {
       // Special encodings start with a tag string ("Date", "Set", "NaN", ...).
-      if (typeof value[0] === 'string' && SPECIAL_TAGS.has(value[0])) {
-        return SPECIAL_TYPES[value[0]](value);
+      if (typeof value[0] === 'string') {
+        return SPECIAL_TYPES[value[0]]?.(value) ?? null;
       }
       // Plain array of indexes.
       const arr = [];

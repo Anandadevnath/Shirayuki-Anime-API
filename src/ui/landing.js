@@ -302,12 +302,62 @@ export const API_CATALOG = {
         },
       ],
     },
+    {
+      id: 'anikage',
+      name: 'anikage',
+      accent: '#f97316',
+      source: 'anikage.cc JSON API',
+      groups: [
+        {
+          title: 'Listings',
+          items: [
+            { label: 'Home', path: '/api/v2/anikage', desc: 'Spotlight, trending, top airing, most popular, most viewed (day/week), latest episodes & upcoming.' },
+            { label: 'Anime details', path: '/api/v2/anikage/anime/kryiqaEgBJ', desc: 'Synopsis, scores, genres, studios, relations & sub/dub counts.' },
+            { label: 'Episodes', path: '/api/v2/anikage/anime/kryiqaEgBJ/episodes', desc: 'Full episode list with episode ids, plus titles where upstream has them.' },
+            { label: 'Schedule', path: '/api/v2/anikage/schedule', desc: 'Release calendar for the next 7 days (UTC), plus airing & upcoming titles.' },
+            { label: 'Browse', path: '/api/v2/anikage/browse/most-popular?page=1', desc: 'az-list, most-popular, top-airing, upcoming, tv, movie, ova, ona, special.' },
+            { label: 'Genre', path: '/api/v2/anikage/genre/action?page=1', desc: 'Titles by genre.' },
+            { label: 'Seasons', path: '/api/v2/anikage/anime/kryiqaEgBJ/seasons', desc: 'Franchise series and movies in order.' },
+            { label: 'Characters', path: '/api/v2/anikage/anime/kryiqaEgBJ/characters?limit=24', desc: 'Characters with voice actors, from AniList.' },
+            { label: 'Artists', path: '/api/v2/anikage/anime/kryiqaEgBJ/artists', desc: 'Studios & producers.' },
+            { label: 'Art', path: '/api/v2/anikage/anime/kryiqaEgBJ/art', desc: 'Studios/producers, characters with voice actors & lead company.' },
+            { label: 'External IDs', path: '/api/v2/anikage/anime/kryiqaEgBJ/ids', desc: 'MAL, AniList, Kitsu, TMDB & IMDb ids.' },
+            { label: 'Recommendations', path: '/api/v2/anikage/anime/kryiqaEgBJ/recommendations', desc: 'Similar anime.' },
+          ],
+        },
+        {
+          title: 'Rankings',
+          items: [
+            { label: 'Top rated', path: '/api/v2/anikage/browse/top-rated?page=1', desc: 'Scored 8.5 and up.' },
+            { label: 'Overrated', path: '/api/v2/anikage/browse/overrated?page=1', desc: 'Popular titles scored only 5.5 to 6.5.' },
+            { label: 'Underrated', path: '/api/v2/anikage/browse/underrated?page=1', desc: 'TV series scored 7.5 to 8.5, best-known titles left out.' },
+            { label: 'Worst rated', path: '/api/v2/anikage/browse/worst-rated?page=1', desc: 'TV series scored under 5.5.' },
+            { label: 'Classics', path: '/api/v2/anikage/browse/classics?page=1', desc: 'TV series from 2005 or earlier scored 7.5 and up.' },
+            { label: 'Most watched', path: '/api/v2/anikage/browse/most-watched?page=1', desc: 'Most popular titles on the site.' },
+          ],
+        },
+        {
+          title: 'Search',
+          items: [
+            { label: 'Search', path: '/api/v2/anikage/search?q=naruto&page=1', desc: 'Keyword search.' },
+            { label: 'Suggestions', path: '/api/v2/anikage/search/suggestion?q=naruto', desc: 'Autocomplete-style suggestions.' },
+          ],
+        },
+        {
+          title: 'Streaming',
+          items: [
+            { label: 'Episode servers', path: '/api/v2/anikage/episode/servers?animeId=kryiqaEgBJ&ep=1', desc: 'Sub/dub servers (Koto, Rai, Kite, Ken) without embed-only ones. Pass a serverId as ?server= to Episode sources.' },
+            { label: 'Episode sources', path: '/api/v2/anikage/episode/sources?animeId=kryiqaEgBJ&ep=1&category=sub', desc: 'hianime-shaped response: m3u8 link, subtitle tracks, intro/outro and a proxied playlist. Without ?server= it takes the first server that plays.' },
+          ],
+        },
+      ],
+    },
   ],
 };
 
 // Short monogram per provider — UI-only, kept out of API_CATALOG so
 // /endpoints.json stays a clean API description.
-const MARKS = { hianime: 'HI', anikoto: 'AK', animex: 'AX', reanime: 'RA', anv: 'AV' };
+const MARKS = { hianime: 'HI', anikoto: 'AK', animex: 'AX', reanime: 'RA', anv: 'AV', anikage: 'KG' };
 const mark = (p) => MARKS[p.id] || p.name.slice(0, 2).toUpperCase();
 
 const esc = (s) =>

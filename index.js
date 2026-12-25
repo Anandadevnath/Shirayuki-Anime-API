@@ -21,6 +21,7 @@ import hianimeEpisodeSourcesRouter from "./src/hianime/router/streaming-server.j
 import hianimeProxyRouter from "./src/hianime/router/proxy.js";
 import scraplingRouter from "./src/scrapling/router/index.js";
 import anvRouter from "./src/anv/router/index.js";
+import anikageRouter from "./src/anikage/router/index.js";
 import { renderLandingPage, renderProviderPage, API_CATALOG } from "./src/ui/landing.js";
 import { createPlayPage } from "./src/ui/play-page.js";
 import { getRequestOrigin } from "./src/utils/request-origin.js";
@@ -81,6 +82,9 @@ app.route("/api/v2/scrapling", scraplingRouter);
 // stealth browser obtains once per process (see src/anv/_shared.js).
 app.route("/api/v2/anv/play", createPlayPage("/api/v2/anv/episode/sources"));
 app.route("/api/v2/anv", anvRouter);
+
+app.route("/api/v2/anikage/play", createPlayPage("/api/v2/anikage/episode/sources"));
+app.route("/api/v2/anikage", anikageRouter);
 
 // Built-in HLS player preview page (plays proxyM3u8 through hls.js).
 app.route("/api/v2/hianime/play", createPlayPage("/api/v2/hianime/episode/sources"));

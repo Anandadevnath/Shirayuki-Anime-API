@@ -5,7 +5,7 @@
 [![Framework: Hono](https://img.shields.io/badge/Hono-4.x-E36002?logo=hono&logoColor=white)](https://hono.dev)
 
 A self-hostable REST API that unifies anime metadata, search, and HLS streaming
-across five upstream sources behind one consistent response shape. Built with
+across six upstream sources behind one consistent response shape. Built with
 [Hono](https://hono.dev) on Node, no build step, no database.
 
 Every route is a plain `GET` returning JSON. Streams are resolved server-side
@@ -22,8 +22,9 @@ ships with the project at `/`.
 | **Animex** | `animex.one` | GraphQL catalog, search, streaming (player API) |
 | **Re:ANIME** | `reanime.cz` | Public JSON catalog, schedule, staff/characters, WASM-decoded streams |
 | **anv** | `anv.to` | Open catalog API; streams gated behind a session cookie (handled internally) |
+| **anikage** | `anikage.cc` | Public JSON API, schedule, view charts, multi-audio streams |
 
-A sixth module, **Scrapling**, is a generic fetch/parse bridge to a Python
+A seventh module, **Scrapling**, is a generic fetch/parse bridge to a Python
 worker — useful for one-off scraping tasks outside the anime providers.
 
 ## Requirements
@@ -216,6 +217,32 @@ The `id` of every anime is its slug (`naruto-eybxz`), ready to pass as `:animeId
 | `/anv/proxy?url=` | Cookie-carrying HLS proxy for `anv.to/stream/*` |
 | `/anv/play?animeId=&ep=1` | Built-in player page |
 
+### anikage
+
+Anime ids are the site's own short codes (`kryiqaEgBJ`) and are case-sensitive.
+
+| Endpoint | Description |
+|----------|-------------|
+| `/anikage` | Home — spotlight, trending, top airing, popular, most viewed (day and week), latest episodes, upcoming |
+| `/anikage/schedule` | Release calendar for the next 7 days (UTC), plus airing and upcoming titles |
+| `/anikage/browse/:category?page=1` | `az-list`, `most-popular`, `top-airing`, `upcoming`, `tv`, `movie`, `ova`, `ona`, `special` |
+| `/anikage/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+), `overrated` (5.5–6.5, among the 600 most popular titles), `underrated` (TV, 7.5–8.5, best-known titles left out), `worst-rated` (TV under 5.5, lowest first), `classics` (TV from 2005 or earlier, 7.5+), `most-watched` |
+| `/anikage/genre/:genre?page=1` | Titles by genre (`action`, `slice-of-life`, …) |
+| `/anikage/search?q=&page=1` | Keyword search |
+| `/anikage/search/suggestion?q=` | Suggestions |
+| `/anikage/anime/:animeId` | Full metadata in hianime's shape |
+| `/anikage/anime/:animeId/episodes` | Episode list with episode ids and titles |
+| `/anikage/anime/:animeId/seasons` | Franchise series and movies in watch order |
+| `/anikage/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
+| `/anikage/anime/:animeId/artists` | Studios and producers |
+| `/anikage/anime/:animeId/art?charLimit=24` | Studios/producers, characters with voice actors, lead company |
+| `/anikage/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
+| `/anikage/anime/:animeId/recommendations` | Similar anime |
+| `/anikage/episode/servers?animeId=&ep=1` | Sub/dub server lists (`Koto`, `Rai`, `Kite`, `Ken`) |
+| `/anikage/episode/sources?animeId=&ep=1&server=&category=sub` | m3u8 + subtitles + intro/outro. Without `server` it takes the first one that plays |
+| `/anikage/proxy?url=` | HLS proxy for anikage's media host (`audio=en` makes English the default track) |
+| `/anikage/play?animeId=&ep=1` | Built-in player page |
+
 ### Scrapling bridge
 
 | Endpoint | Description |
@@ -279,6 +306,7 @@ as `500`s and usually clear on retry or after the upstream recovers.
 │   ├── animex/               #   router/        Hono route definitions
 │   ├── reanime/              #   scraper/       pure fetch/parse functions
 │   ├── anv/                  #   _shared.js     base URLs, headers, normalizers
+│   ├── anikage/
 │   ├── scrapling/            # Python bridge (spawns scripts/scrapling_worker.py)
 │   ├── ui/
 │   │   ├── landing.js        # Server-rendered API explorer + endpoint catalog
