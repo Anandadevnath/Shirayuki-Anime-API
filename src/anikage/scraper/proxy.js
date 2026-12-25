@@ -11,8 +11,8 @@ export const preferEnglishAudio = (playlist) => {
   return playlist.replace(/^#EXT-X-MEDIA:TYPE=AUDIO.*$/gm, (line) => {
     const isDefault = !found && /LANGUAGE="en/.test(line);
     found ||= isDefault;
-    const flagged = line.replace(/\bDEFAULT=(YES|NO)/, `DEFAULT=${isDefault ? 'YES' : 'NO'}`);
-    return isDefault ? flagged.replace(/\bAUTOSELECT=NO/, 'AUTOSELECT=YES') : flagged;
+    // Both attributes are optional, so replace them instead of editing their values.
+    return `${line.replace(/,(DEFAULT|AUTOSELECT)=(YES|NO)/g, '')},DEFAULT=${isDefault ? 'YES' : 'NO'},AUTOSELECT=YES`;
   });
 };
 

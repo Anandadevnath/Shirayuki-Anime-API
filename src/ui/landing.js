@@ -352,12 +352,62 @@ export const API_CATALOG = {
         },
       ],
     },
+    {
+      id: 'miruro',
+      name: 'miruro',
+      accent: '#14b8a6',
+      source: 'miruro.cx JSON API',
+      groups: [
+        {
+          title: 'Listings',
+          items: [
+            { label: 'Home', path: '/api/v2/miruro', desc: 'Spotlight, trending, top airing, most popular, latest episodes & upcoming.' },
+            { label: 'Anime details', path: '/api/v2/miruro/anime/154587', desc: 'Synopsis, scores, genres, studios, relations & sub/dub counts.' },
+            { label: 'Episodes', path: '/api/v2/miruro/anime/154587/episodes', desc: 'Full episode list with episode ids, plus titles where upstream has them.' },
+            { label: 'Schedule', path: '/api/v2/miruro/schedule', desc: 'Release calendar for the next 7 days (UTC), plus airing & upcoming titles.' },
+            { label: 'Browse', path: '/api/v2/miruro/browse/most-popular?page=1', desc: 'az-list, most-popular, top-airing, upcoming, tv, movie, ova, ona, special.' },
+            { label: 'Genre', path: '/api/v2/miruro/genre/action?page=1', desc: 'Titles by genre.' },
+            { label: 'Seasons', path: '/api/v2/miruro/anime/154587/seasons', desc: 'Franchise series and movies in order.' },
+            { label: 'Characters', path: '/api/v2/miruro/anime/154587/characters?limit=24', desc: 'Characters with voice actors, from AniList.' },
+            { label: 'Artists', path: '/api/v2/miruro/anime/154587/artists', desc: 'Studios & producers.' },
+            { label: 'Art', path: '/api/v2/miruro/anime/154587/art', desc: 'Studios/producers, characters with voice actors & lead company.' },
+            { label: 'External IDs', path: '/api/v2/miruro/anime/154587/ids', desc: 'MAL, AniList, Kitsu, TMDB & IMDb ids.' },
+            { label: 'Recommendations', path: '/api/v2/miruro/anime/154587/recommendations', desc: 'Similar anime.' },
+          ],
+        },
+        {
+          title: 'Rankings',
+          items: [
+            { label: 'Top rated', path: '/api/v2/miruro/browse/top-rated?page=1', desc: 'Scored 8.5 and up.' },
+            { label: 'Overrated', path: '/api/v2/miruro/browse/overrated?page=1', desc: 'Popular titles scored only 5.5 to 6.4.' },
+            { label: 'Underrated', path: '/api/v2/miruro/browse/underrated?page=1', desc: 'TV series scored 7.5 to 8.4, best-known titles left out. The first call takes about 15s.' },
+            { label: 'Worst rated', path: '/api/v2/miruro/browse/worst-rated?page=1', desc: 'TV series scored under 5.5.' },
+            { label: 'Classics', path: '/api/v2/miruro/browse/classics?page=1', desc: 'TV series from 2005 or earlier scored 7.5 and up.' },
+            { label: 'Most watched', path: '/api/v2/miruro/browse/most-watched?page=1', desc: 'Most popular titles on the site.' },
+          ],
+        },
+        {
+          title: 'Search',
+          items: [
+            { label: 'Search', path: '/api/v2/miruro/search?q=naruto&page=1', desc: 'Keyword search.' },
+            { label: 'Suggestions', path: '/api/v2/miruro/search/suggestion?q=naruto', desc: 'Autocomplete-style suggestions.' },
+          ],
+        },
+        {
+          title: 'Streaming',
+          items: [
+            { label: 'Episode servers', path: '/api/v2/miruro/episode/servers?animeId=154587&ep=1', desc: 'Sub/dub servers without embed-only ones. Pass a serverId as ?server= to Episode sources.' },
+            { label: 'Episode sources', path: '/api/v2/miruro/episode/sources?animeId=154587&ep=1&category=sub', desc: 'hianime-shaped response: m3u8 link, subtitle tracks, intro/outro and a proxied playlist. Without ?server= it takes the first server that plays.' },
+          ],
+        },
+      ],
+    },
   ],
 };
 
 // Short monogram per provider — UI-only, kept out of API_CATALOG so
 // /endpoints.json stays a clean API description.
-const MARKS = { hianime: 'HI', anikoto: 'AK', animex: 'AX', reanime: 'RA', anv: 'AV', anikage: 'KG' };
+const MARKS = { hianime: 'HI', anikoto: 'AK', animex: 'AX', reanime: 'RA', anv: 'AV', anikage: 'KG', miruro: 'MI' };
 const mark = (p) => MARKS[p.id] || p.name.slice(0, 2).toUpperCase();
 
 const esc = (s) =>

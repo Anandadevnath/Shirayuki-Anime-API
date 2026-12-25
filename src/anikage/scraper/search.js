@@ -34,7 +34,7 @@ export const getAnikageSearchSuggestion = async ({ q }) => {
 };
 
 // The genres in the site's own filter. Upstream gives an empty list for any other name.
-const GENRES = [
+export const GENRES = [
   'Action', 'Adventure', 'Comedy', 'Drama', 'Ecchi', 'Fantasy', 'Horror', 'Mahou Shoujo', 'Mecha', 'Music',
   'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports', 'Supernatural', 'Thriller',
 ];

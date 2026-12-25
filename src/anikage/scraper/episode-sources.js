@@ -46,27 +46,28 @@ export const getAnikageEpisodeServers = async ({ animeId, ep }) => {
 
 const firstUri = (playlist) => playlist.split('\n').map((l) => l.trim()).find((l) => l && !l.startsWith('#'));
 
-const readPlaylist = async (url) => {
-  const { status, data } = await mediaGet(url, { responseType: 'text', timeout: PROBE_TIMEOUT_MS });
+const readPlaylist = async (url, get) => {
+  const { status, data } = await get(url, { responseType: 'text', timeout: PROBE_TIMEOUT_MS });
   return status === 200 && String(data).startsWith('#EXTM3U') ? data : null;
 };
 
 // A server can give a playlist whose segments all fail, so follow it down to the first segment.
-const isPlayable = async (url, category) => {
+// `get(url, options)` sends the headers that the stream host wants.
+export const isPlayable = async (url, category, get = mediaGet) => {
   try {
-    const master = await readPlaylist(url);
+    const master = await readPlaylist(url, get);
     if (!master) return false;
     if (category === 'dub' && master.includes('TYPE=AUDIO') && !hasEnglishAudio(master)) return false;
     let playlist = master;
     let base = url;
     if (master.includes('#EXT-X-STREAM-INF')) {
       base = new URL(firstUri(master), url).toString();
-      playlist = await readPlaylist(base);
+      playlist = await readPlaylist(base, get);
     }
     const segment = playlist && firstUri(playlist);
     if (!segment) return false;
     // The status is enough, so do not download the segment.
-    const { status, data } = await mediaGet(new URL(segment, base).toString(), {
+    const { status, data } = await get(new URL(segment, base).toString(), {
       responseType: 'stream',
       timeout: PROBE_TIMEOUT_MS,
     });

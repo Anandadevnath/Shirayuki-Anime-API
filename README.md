@@ -5,7 +5,7 @@
 [![Framework: Hono](https://img.shields.io/badge/Hono-4.x-E36002?logo=hono&logoColor=white)](https://hono.dev)
 
 A self-hostable REST API that unifies anime metadata, search, and HLS streaming
-across six upstream sources behind one consistent response shape. Built with
+across seven upstream sources behind one consistent response shape. Built with
 [Hono](https://hono.dev) on Node, no build step, no database.
 
 Every route is a plain `GET` returning JSON. Streams are resolved server-side
@@ -23,8 +23,9 @@ ships with the project at `/`.
 | **Re:ANIME** | `reanime.cz` | Public JSON catalog, schedule, staff/characters, WASM-decoded streams |
 | **anv** | `anv.to` | Open catalog API; streams gated behind a session cookie (handled internally) |
 | **anikage** | `anikage.cc` | Public JSON API, schedule, view charts, multi-audio streams |
+| **miruro** | `miruro.cx` | JSON API, schedule, franchises, many stream servers, soft subtitles |
 
-A seventh module, **Scrapling**, is a generic fetch/parse bridge to a Python
+An eighth module, **Scrapling**, is a generic fetch/parse bridge to a Python
 worker — useful for one-off scraping tasks outside the anime providers.
 
 ## Requirements
@@ -243,6 +244,34 @@ Anime ids are the site's own short codes (`kryiqaEgBJ`) and are case-sensitive.
 | `/anikage/proxy?url=` | HLS proxy for anikage's media host (`audio=en` makes English the default track) |
 | `/anikage/play?animeId=&ep=1` | Built-in player page |
 
+### miruro
+
+Anime ids are AniList ids (`154587`). The few titles without one use the site's own
+32-character id. Lists have 15 titles per page and no `totalPages` (`underrated` has 30
+and gives it), and one request can go at most 20 pages past the last page that was read.
+
+| Endpoint | Description |
+|----------|-------------|
+| `/miruro` | Home — spotlight, trending, top airing, popular, latest episodes, upcoming |
+| `/miruro/schedule` | Release calendar for the next 7 days (UTC), plus airing and upcoming titles |
+| `/miruro/browse/:category?page=1` | `az-list`, `most-popular`, `top-airing`, `upcoming`, `tv`, `movie`, `ova`, `ona`, `special` |
+| `/miruro/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+), `overrated` (5.5–6.4), `underrated` (TV, 7.5–8.4, best-known titles left out; the first call takes about 15 seconds), `worst-rated` (TV under 5.5, lowest first), `classics` (TV from 2005 or earlier, 7.5+), `most-watched` |
+| `/miruro/genre/:genre?page=1` | Titles by genre (`action`, `slice-of-life`, …) |
+| `/miruro/search?q=&page=1` | Keyword search |
+| `/miruro/search/suggestion?q=` | Suggestions |
+| `/miruro/anime/:animeId` | Full metadata in hianime's shape |
+| `/miruro/anime/:animeId/episodes` | Episode list with episode ids and titles |
+| `/miruro/anime/:animeId/seasons` | Franchise series and movies in release order |
+| `/miruro/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
+| `/miruro/anime/:animeId/artists` | Studios and producers |
+| `/miruro/anime/:animeId/art?charLimit=24` | Studios/producers, characters with voice actors, lead company |
+| `/miruro/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
+| `/miruro/anime/:animeId/recommendations` | Similar anime |
+| `/miruro/episode/servers?animeId=&ep=1` | Sub/dub server lists (`Vid`, `Vidstream-1`, `icarus`, …; `Hardsub` servers have burned-in subtitles) |
+| `/miruro/episode/sources?animeId=&ep=1&server=&category=sub` | m3u8 + subtitles + intro/outro. Without `server` it takes the first one that plays |
+| `/miruro/proxy?url=&ref=` | HLS proxy for the stream hosts that `/episode/sources` returned (`audio=en` makes English the default track). It also turns SRT and ASS subtitles into WebVTT |
+| `/miruro/play?animeId=&ep=1` | Built-in player page |
+
 ### Scrapling bridge
 
 | Endpoint | Description |
@@ -307,6 +336,7 @@ as `500`s and usually clear on retry or after the upstream recovers.
 │   ├── reanime/              #   scraper/       pure fetch/parse functions
 │   ├── anv/                  #   _shared.js     base URLs, headers, normalizers
 │   ├── anikage/
+│   ├── miruro/
 │   ├── scrapling/            # Python bridge (spawns scripts/scrapling_worker.py)
 │   ├── ui/
 │   │   ├── landing.js        # Server-rendered API explorer + endpoint catalog
