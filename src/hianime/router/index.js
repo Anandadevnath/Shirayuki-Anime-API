@@ -14,6 +14,10 @@ import {
   hianimeIdsController,
   hianimeRecommendationsController,
 } from '../controllers/listings.js';
+import { hianimeEpisodeServersController } from '../controllers/episode-servers.js';
+import { hianimeEpisodeSourcesController } from '../controllers/episode-sources.js';
+import { hianimeProxyController } from '../controllers/proxy.js';
+import { addProxyRoutes } from '../../utils/proxy-routes.js';
 
 const router = new Hono();
 router.get('/', hianimeHomeController);
@@ -29,4 +33,8 @@ router.get('/anime/:animeId/characters', hianimeCharactersController);
 router.get('/anime/:animeId/art', hianimeArtController);
 router.get('/anime/:animeId/ids', hianimeIdsController);
 router.get('/anime/:animeId/recommendations', hianimeRecommendationsController);
+router.get('/episode/servers', hianimeEpisodeServersController);
+router.get('/episode/sources', hianimeEpisodeSourcesController);
+addProxyRoutes(router, hianimeProxyController);
+
 export default router;

@@ -14,6 +14,10 @@ import {
   reanimeRecommendationsController,
   reanimeSeasonsController,
 } from '../controllers/listings.js';
+import { reanimeEpisodeServersController } from '../controllers/episode-servers.js';
+import { reanimeEpisodeSourcesController } from '../controllers/episode-sources.js';
+import { reanimeProxyController } from '../controllers/proxy.js';
+import { addProxyRoutes } from '../../utils/proxy-routes.js';
 
 const router = new Hono();
 router.get('/', reanimeHomeController);
@@ -29,4 +33,8 @@ router.get('/anime/:animeId/characters', reanimeCharactersController);
 router.get('/anime/:animeId/art', reanimeArtController);
 router.get('/anime/:animeId/ids', reanimeIdsController);
 router.get('/anime/:animeId/recommendations', reanimeRecommendationsController);
+router.get('/episode/servers', reanimeEpisodeServersController);
+router.get('/episode/sources', reanimeEpisodeSourcesController);
+addProxyRoutes(router, reanimeProxyController);
+
 export default router;

@@ -1,25 +1,10 @@
 import { proxyStream } from '../scraper/proxy.js';
+import { badRequest } from '../../utils/anime-shape.js';
+import { createProxyController } from '../../utils/controller.js';
 
-const PROXY_BASE_PATH = '/api/v2/hianime/proxy';
+const INVALID_URL = 'A valid http(s) url query parameter is required';
 
-export const hianimeProxyController = async (c) => {
-  try {
-    const url = c.req.query('url');
-    const ref = c.req.query('ref');
-
-    if (!url || !/^https?:\/\//i.test(url)) {
-      return c.json({ success: false, error: 'A valid http(s) url query parameter is required' }, 400);
-    }
-
-    const result = await proxyStream({ url, referer: ref, basePath: PROXY_BASE_PATH });
-
-    c.header('Content-Type', result.contentType);
-    c.header('Access-Control-Allow-Origin', '*');
-    c.header('Cache-Control', 'no-store');
-
-    return c.body(result.body);
-  } catch (error) {
-    const status = error.status || 500;
-    return c.json({ success: false, error: error.message }, status);
-  }
-};
+export const hianimeProxyController = createProxyController((url, c) => {
+  if (!/^https?:\/\//i.test(url)) throw badRequest(INVALID_URL);
+  return proxyStream({ url, referer: c.req.query('ref'), basePath: '/api/v2/hianime/proxy' });
+}, INVALID_URL);

@@ -11,14 +11,14 @@ Hono (ESM, `"type": "module"`) anime scraping REST API. Node 22+ (the Docker ima
 
 ## Architecture
 
-`index.js` is the only entrypoint: it creates the Hono app and mounts all routers under `/api/v2/<provider>/...`. There is **no auto-loader** — every new router must be imported and `app.route()`-registered in `index.js`.
+`index.js` is the only entrypoint: it creates the Hono app and mounts all routers under `/api/v2/<provider>/...`. There is **no auto-loader** — every new router must be imported and added to `PROVIDER_ROUTERS` in `index.js`, which also gives it its `/play` page.
 
 Each provider under `src/<provider>/` follows the same shape:
 
 - `_shared.js` — base URLs, headers, normalizers (at the provider root; hianime keeps its own in `scraper/_shared.js`)
 - `scraper/` — pure fetch/parse functions (axios + cheerio), return plain data
-- `controllers/` — wrap scrapers with `_cache.js`; hold validation and response envelope
-- `router/` — Hono routers mapping paths to controllers
+- `controllers/` — wrap scrapers with the factories of `src/utils/controller.js`; hold validation and response envelope
+- `router/index.js` — one Hono router mapping paths to controllers; `addProxyRoutes` (`src/utils/proxy-routes.js`) adds `/proxy`
 
 Providers: `anikoto`, `hianime`, `animex` (GraphQL + SvelteKit `__data.json` decode), `reanime` (public JSON API at reanime.cz), `anv`, `anikage` (public JSON API at anikage.cc), `miruro` (JSON API at miruro.cx), `anilight`, `animotvslash`, `animefrenzy`, `xanime`, `anipm`, `nexus` (anime.nexus), plus `scrapling` (Python bridge) and `hybrid` (all of them behind one set of endpoints).
 
@@ -57,7 +57,7 @@ nexus answers 403 to a server and its player has a bot check, so its own server 
 ## Conventions
 
 - Controllers return `{ success, data, extractionTimeSec }` (errors: `{ success: false, error }`). Keep this envelope — `src/ui/landing.js` and the player pages depend on it.
-- `src/utils/slim.js` cleans `data` at the response boundary, in every `_cache.js` and in the hianime and anikoto episode servers/sources controllers. The animex and reanime servers/sources and the anv, anikage and miruro sources controllers return `data` without it. It drops `source`, `heading`, `hash`, `referer`, null values and `total`/`rating` of 0. Keep scraper-internal fields (episode `token`, server `linkId`) out of anikoto responses.
+- `src/utils/slim.js` cleans `data` at the response boundary, in `createWrapController` and in the hianime and anikoto episode servers/sources controllers. The animex and reanime servers/sources and the anv, anikage and miruro sources controllers return `data` without it. It drops `source`, `heading`, `hash`, `referer`, null values and `total`/`rating` of 0. Keep scraper-internal fields (episode `token`, server `linkId`) out of anikoto responses.
 - hianime responses carry only fields that the frontend or the `/play` page reads, except `/episode/sources`, which keeps the full stream shape that `docs/API.md` documents. An anime `id` is always the slug-id (`one-piece-1`) that `/anime/:animeId` and `animeEpisodeId` take. `anime` in `/art` and `counted` in `/schedule` are not rendered anywhere, but the frontend's zod schemas reject a response without them.
 - anikoto returns the same keys as hianime wherever upstream has the data, with the slug (`naruto-eybxz`) as `id`. It has no spotlight `quality` or `episodes`, its `relations` carry no `episodes` (upstream shows only a planned total), and its `topViewed` cards also carry `type`. Two extras must stay: `url` on `/search` results, because the frontend takes the anikoto id from it and ignores `id`, and the anime `title` on `/anime/:animeId/episodes`, because `/play` shows it. Keep upstream's planned episode count out of `/search` cards: the frontend compares it with hianime's aired count and then skips shows that are still airing.
 - anikoto's `/schedule` has no series premiere dates (`premiereDate`/`weekday` on `airing` and `upcoming`, `counted.premieres`/`tbd`), because they would take a request per title. Its cast comes from AniList through the `data-mal` id in the episode list, so a title without episodes has none, and `total` is left out when the cast was not read to the end. `/seasons` takes order and season numbers from upstream's `/api/seasons/{id}` and the cards from its search; titles without that data fall back to hianime's title matching.
@@ -68,8 +68,8 @@ nexus answers 403 to a server and its player has a bot check, so its own server 
 - animex's GraphQL allows 30 requests in a short window and then answers 429 for minutes, so ask for several lists in one aliased query (`queryCatalogs`). Its `limit` is at most 30.
 - `/api/v2/anikoto/browse/:category` serves the same ranking names as hianime. Upstream cannot filter by score, so `src/anikoto/scraper/search.js` reads 10 to 20 sorted pages, cuts them by the score on each card and keeps the list for 6 hours. Upstream answers 429 after about 60 quick requests, which would also hit search and streams, so keep those reads few and one at a time.
 - `/api/v2/hianime/browse/:category` also serves rankings that hianime.at has no page for (`RANKINGS` in `src/hianime/scraper/search.js`), built on upstream's `score` band filter. Do not build lists on upstream's `mal_score`, `avg_score`, `trending` or `most_followed` sorts: they put unscored or arbitrary titles first.
-- Each provider has its own `controllers/_cache.js` with a `provider:`-prefixed key (each copy also applies `slim` before storing, and drops expired entries on every write). Caching is an **in-memory `Map`**, per-process: wiped on restart, not shared across instances. Metadata lives 5 minutes. Episode sources, and the separate servers caches in hianime, anikoto, animex and reanime, live 60 seconds because stream tokens expire. Copy the pattern rather than refactoring into a shared module unless asked.
-- anikoto has no `scraper/proxy.js`: its proxy controller uses hianime's `proxyStream`, since both stream from megaplay.
+- `src/utils/controller.js` holds what all controllers share: `createWrapController(provider)` (5-minute cache, `slim` and envelope), `createSourcesController` (used by the nine newer providers; caches resolved streams only), `createProxyController` and `createCache(ttl)`. Call `createWrapController` once per provider, at the top of its controllers: the cache lives in that call. Caching is an **in-memory `Map`**, per-process: wiped on restart, not shared across instances. Metadata lives 5 minutes. Episode sources, and the separate servers caches in hianime, anikoto, animex and reanime, live 60 seconds because stream tokens expire. Do not `slim` sources before caching them: hianime and anikoto need `referer` to build `embeddedUrl`.
+- anikoto has no `scraper/proxy.js`: its proxy controller uses hianime's `proxyStream`, and its `scraper/megaplay.js` hianime's `fetchMegaplayStream`, since both stream from megaplay. The other `scraper/proxy.js` files stay apart, because each has its own list of allowed hosts.
 - Each `scraper/proxy.js` rewrites every URL in a playlist to its own proxy route: variants as `proxy/stream.m3u8?url=`, segments as `proxy/stream.ts?url=`, `URI="..."` attributes such as keys as `proxy?url=`; player pages (`src/ui/`) consume proxied sources.
 - Cheerio/axios are re-exported from `src/utils/scrapper-deps.js`; import from there, not directly.
 - Add new providers as a full `_shared.js` / `scraper/` / `controllers/` / `router/` set, register in `index.js`, and add an entry to `src/ui/catalog.js` (the explorer pages and `/endpoints.json` are built from it).
@@ -88,6 +88,5 @@ Live deploy: Render free, Docker runtime (`Dockerfile` + `render.yaml`, health c
 
 ## Gotchas
 
-- `src/anikoto/.../streaming-server.js` is imported as `anikotoEpisodeSourcesRouter` — filenames don't always match the logical role.
 - The endpoint tables in `docs/API.md` are the fastest API reference, but trust `index.js` route mounts over them when they disagree. The README only has an overview; its screenshots are in `docs/screenshots/`.
 - Scrapers depend on live third-party sites (`anikototv.to`, `hianime.at`, `animex.one`) and their private JSON/GraphQL endpoints; failures are often upstream changes or anti-bot, not local bugs. `proxy: false` is set on axios calls to avoid env-proxy interference.

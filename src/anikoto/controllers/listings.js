@@ -1,10 +1,12 @@
-import { wrapController } from './_cache.js';
 import { getAnikotoHomePage } from '../scraper/home.js';
 import { getAnikotoBrowse, getAnikotoGenre, getAnikotoSearch, getAnikotoSearchSuggestion } from '../scraper/search.js';
 import { getAnikotoAnimeDetails, getAnikotoEpisodes, getAnikotoRecommendations } from '../scraper/anime.js';
 import { getAnikotoSchedule } from '../scraper/schedule.js';
 import { getAnikotoSeasons } from '../scraper/seasons.js';
 import { getAnikotoArt, getAnikotoCharacters, getAnikotoIds } from '../scraper/characters.js';
+import { createWrapController } from '../../utils/controller.js';
+
+const wrapController = createWrapController('anikoto');
 
 export const anikotoHomeController = wrapController({
   cacheKey: () => 'home',

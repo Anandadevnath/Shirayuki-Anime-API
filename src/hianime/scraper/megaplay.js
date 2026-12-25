@@ -34,21 +34,14 @@ export const decodeServerHash = (hash) => {
   return /^https?:\/\//i.test(decoded) ? decoded : null;
 };
 
-const megaplayHeaders = (referer) => ({
-  'User-Agent': DEFAULT_UA,
-  Accept: 'application/json, text/html, */*',
-  'X-Requested-With': 'XMLHttpRequest',
-  Referer: referer || `${MEGAPLAY_BASE_URL}/`,
-});
-
-const readEmbedAttrs = async (embedUrl) => {
+const readEmbedAttrs = async (embedUrl, referer) => {
   const resp = await axios.get(embedUrl, {
     proxy: false,
     timeout: 20000,
     headers: {
       'User-Agent': DEFAULT_UA,
       Accept: 'text/html,application/xhtml+xml,*/*;q=0.8',
-      Referer: `${HIANIME_BASE_URL}/`,
+      Referer: referer,
     },
   });
 
@@ -60,56 +53,61 @@ const readEmbedAttrs = async (embedUrl) => {
   return attrs;
 };
 
-// Resolve a base64 server hash all the way to a stream descriptor.
+// Reads the stream of a megaplay embed page. `referer` is the site that embeds it.
 // Throws on every failure path — callers decide how to degrade.
-export const resolveMegaplay = async (hash) => {
-  const embed = decodeServerHash(hash);
-  if (!embed) {
-    throw new Error('server hash did not decode to an embed URL');
-  }
-
-  const attrs = await readEmbedAttrs(embed);
+export const fetchMegaplayStream = async (embed, referer) => {
+  const attrs = await readEmbedAttrs(embed, referer);
   if (!attrs.id) {
     throw new Error('megaplay embed did not expose data-id');
   }
 
-  const resp = await axios.get(`${MEGAPLAY_BASE_URL}/stream/getSources`, {
+  const { data: payload } = await axios.get(`${MEGAPLAY_BASE_URL}/stream/getSources`, {
     proxy: false,
     timeout: 20000,
     params: { id: attrs.id },
-    headers: megaplayHeaders(),
+    headers: {
+      'User-Agent': DEFAULT_UA,
+      Accept: 'application/json, text/html, */*',
+      'X-Requested-With': 'XMLHttpRequest',
+      Referer: `${MEGAPLAY_BASE_URL}/`,
+    },
   });
-
-  const payload = resp?.data;
   if (!payload || typeof payload !== 'object') {
     throw new Error('getSources returned a non-object payload');
   }
-
-  let decrypted = null;
-  if (payload.enc) {
-    try {
-      decrypted = decryptPayload(payload.enc);
-    } catch {
-      throw new Error('failed to decrypt the getSources payload');
-    }
-  } else {
+  if (!payload.enc) {
     throw new Error('getSources response missing enc field');
   }
 
-  const file = decrypted?.file || null;
-  if (!file) {
+  let decrypted;
+  try {
+    decrypted = decryptPayload(payload.enc);
+  } catch {
+    throw new Error('failed to decrypt the getSources payload');
+  }
+  if (!decrypted?.file) {
     throw new Error('decrypted payload did not contain a stream file');
   }
 
-  return {
+  const stream = {
     embed,
     embedId: attrs.id,
     mediaId: attrs.mediaid || null,
     server: payload.server ?? null,
-    link: file,
+    link: decrypted.file,
     streamResolved: true,
     tracks: Array.isArray(payload.tracks) ? payload.tracks : [],
     intro: payload.intro ?? null,
     outro: payload.outro ?? null,
   };
+  return { stream, decrypted };
+};
+
+// Resolve a base64 server hash all the way to a stream descriptor.
+export const resolveMegaplay = async (hash) => {
+  const embed = decodeServerHash(hash);
+  if (!embed) {
+    throw new Error('server hash did not decode to an embed URL');
+  }
+  return (await fetchMegaplayStream(embed, `${HIANIME_BASE_URL}/`)).stream;
 };

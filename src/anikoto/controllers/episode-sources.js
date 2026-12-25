@@ -1,26 +1,10 @@
 import { slim } from '../../utils/slim.js';
 import { getAnikotoEpisodeSources } from '../scraper/episode-sources.js';
 import { getRequestOrigin } from '../../utils/request-origin.js';
+import { STREAM_TTL_MS, createCache } from '../../utils/controller.js';
 
 // megaplay tokens + link-ids expire — short cache only.
-const cache = new Map();
-const CACHE_TTL_MS = 60 * 1000;
-
-const getCached = (key) => {
-  const item = cache.get(key);
-  if (!item) return null;
-  if (Date.now() > item.expiresAt) {
-    cache.delete(key);
-    return null;
-  }
-  return item.value;
-};
-
-// Expired entries are dropped on every write, so keys that are never read again do not pile up.
-const setCached = (key, value) => {
-  for (const [k, item] of cache) if (Date.now() > item.expiresAt) cache.delete(k);
-  cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
-};
+const cache = createCache(STREAM_TTL_MS);
 
 const buildPlayUrl = (c, params) => {
   const q = new URLSearchParams();
@@ -81,13 +65,13 @@ export const anikotoEpisodeSourcesController = async (c) => {
       category || '',
     ].join(':');
 
-    const cached = getCached(cacheKey);
+    const cached = cache.get(cacheKey);
     if (cached) {
       return c.json({ success: true, data: slim(withProxiedSources(c, cached, params)), extractionTimeSec: 0 });
     }
 
     const data = await getAnikotoEpisodeSources({ animeId, episodeId, ep, server, category });
-    setCached(cacheKey, data);
+    cache.set(cacheKey, data);
 
     const extractionTimeSec = Number(((Date.now() - startTime) / 1000).toFixed(3));
     return c.json({ success: true, data: slim(withProxiedSources(c, data, params)), extractionTimeSec });

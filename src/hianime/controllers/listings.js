@@ -1,4 +1,3 @@
-import { wrapController } from './_cache.js';
 import { getHianimeHomePage } from '../scraper/home.js';
 import { getHianimeSchedule } from '../scraper/schedule.js';
 import { getHianimeSearch, getHianimeBrowse, getHianimeGenre } from '../scraper/search.js';
@@ -8,6 +7,9 @@ import { getHianimeSeasons } from '../scraper/seasons.js';
 import { getHianimeCharacters } from '../scraper/characters.js';
 import { getHianimeArt } from '../scraper/art.js';
 import { getHianimeIds, getHianimeRecommendations } from '../scraper/recommendations.js';
+import { createWrapController } from '../../utils/controller.js';
+
+const wrapController = createWrapController('hianime');
 
 export const hianimeHomeController = wrapController({
   cacheKey: () => 'home',

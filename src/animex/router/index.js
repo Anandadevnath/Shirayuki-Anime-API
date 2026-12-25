@@ -14,6 +14,10 @@ import {
   animexIdsController,
   animexRecommendationsController,
 } from '../controllers/listings.js';
+import { animexEpisodeServersController } from '../controllers/episode-servers.js';
+import { animexEpisodeSourcesController } from '../controllers/episode-sources.js';
+import { animexProxyController } from '../controllers/proxy.js';
+import { addProxyRoutes } from '../../utils/proxy-routes.js';
 
 const router = new Hono();
 router.get('/', animexHomeController);
@@ -29,4 +33,8 @@ router.get('/anime/:animeId/characters', animexCharactersController);
 router.get('/anime/:animeId/art', animexArtController);
 router.get('/anime/:animeId/ids', animexIdsController);
 router.get('/anime/:animeId/recommendations', animexRecommendationsController);
+router.get('/episode/servers', animexEpisodeServersController);
+router.get('/episode/sources', animexEpisodeSourcesController);
+addProxyRoutes(router, animexProxyController);
+
 export default router;

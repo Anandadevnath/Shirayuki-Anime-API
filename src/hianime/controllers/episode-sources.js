@@ -1,25 +1,10 @@
 import { slim } from '../../utils/slim.js';
 import { getHianimeEpisodeSources } from '../scraper/episode-sources.js';
 import { getRequestOrigin } from '../../utils/request-origin.js';
+import { STREAM_TTL_MS, createCache } from '../../utils/controller.js';
 
 // megaplay tokens expire — short cache only.
-const sourcesCache = new Map();
-const CACHE_TTL_MS = 60 * 1000;
-
-const getCached = (key) => {
-  const item = sourcesCache.get(key);
-  if (!item) return null;
-  if (Date.now() > item.expiresAt) {
-    sourcesCache.delete(key);
-    return null;
-  }
-  return item.value;
-};
-// Expired entries are dropped on every write, so keys that are never read again do not pile up.
-const setCached = (key, value) => {
-  for (const [k, item] of sourcesCache) if (Date.now() > item.expiresAt) sourcesCache.delete(k);
-  sourcesCache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
-};
+const cache = createCache(STREAM_TTL_MS);
 
 // Build a dynamic source URL to the built-in player page (/play) for this episode.
 const buildPlayUrl = (c, params) => {
@@ -78,7 +63,7 @@ export const hianimeEpisodeSourcesController = async (c) => {
       category || '',
     ].join(':');
 
-    const cachedData = getCached(cacheKey);
+    const cachedData = cache.get(cacheKey);
     if (cachedData) {
       return c.json({ success: true, data: slim(withProxiedSources(c, cachedData, params)), extractionTimeSec: 0 });
     }
@@ -90,7 +75,7 @@ export const hianimeEpisodeSourcesController = async (c) => {
       server,
       category,
     });
-    setCached(cacheKey, data);
+    cache.set(cacheKey, data);
 
     const extractionTimeSec = Number(((Date.now() - startTime) / 1000).toFixed(3));
     return c.json({ success: true, data: slim(withProxiedSources(c, data, params)), extractionTimeSec });

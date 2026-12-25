@@ -1,10 +1,12 @@
-import { wrapController } from './_cache.js';
 import { createApi, parseAnimeId, parseEpisodeQuery, parseServer } from '../_shared.js';
 import * as listings from '../scraper/listings.js';
 import { getHybridSchedule } from '../scraper/schedule.js';
 import { getHybridEpisodeServers, getHybridEpisodeSources, getHybridSubtitles } from '../scraper/streams.js';
 import { badRequest, toPage } from '../../utils/anime-shape.js';
 import { getRequestOrigin } from '../../utils/request-origin.js';
+import { createWrapController } from '../../utils/controller.js';
+
+const wrapController = createWrapController('hybrid');
 
 const requireQuery = (c) => {
   const q = (c.req.query('q') || '').trim();

@@ -17,8 +17,7 @@ import {
   miruroEpisodeSourcesController,
   miruroProxyController,
 } from '../controllers/index.js';
-import { PLAYER_PAGE_HTML } from '../../ui/generic-player.js';
-import { getPublicUrl } from '../../utils/request-origin.js';
+import { addProxyRoutes } from '../../utils/proxy-routes.js';
 
 const router = new Hono();
 router.get('/', miruroHomeController);
@@ -37,14 +36,6 @@ router.get('/anime/:animeId/recommendations', miruroRecommendationsController);
 router.get('/episode/servers', miruroEpisodeServersController);
 router.get('/episode/sources', miruroEpisodeSourcesController);
 
-// Browser tab opening a proxied playlist directly gets an hls.js page (same as hianime).
-router.get('/proxy', (c) => {
-  if ((c.req.header('accept') || '').includes('text/html')) {
-    c.header('Cache-Control', 'no-store');
-    return c.html(PLAYER_PAGE_HTML(getPublicUrl(c)));
-  }
-  return miruroProxyController(c);
-});
-router.get('/proxy/*', miruroProxyController);
+addProxyRoutes(router, miruroProxyController);
 
 export default router;

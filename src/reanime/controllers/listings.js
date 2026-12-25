@@ -1,4 +1,3 @@
-import { wrapController } from './_cache.js';
 import { getReanimeHomePage } from '../scraper/home.js';
 import {
   getReanimeSearch,
@@ -16,6 +15,9 @@ import {
   getReanimeIds,
   getReanimeRecommendations,
 } from '../scraper/anime.js';
+import { createWrapController } from '../../utils/controller.js';
+
+const wrapController = createWrapController('reanime');
 
 export const reanimeHomeController = wrapController({
   cacheKey: () => 'home',

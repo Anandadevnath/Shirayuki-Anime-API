@@ -1,4 +1,3 @@
-import { wrapController } from './_cache.js';
 import { getAnimexBrowse, getAnimexGenre, getAnimexHomePage } from '../scraper/home.js';
 import { getAnimexSearch, getAnimexSearchSuggestion } from '../scraper/search.js';
 import { getAnimexSchedule } from '../scraper/schedule.js';
@@ -11,6 +10,9 @@ import {
   getAnimexIds,
   getAnimexRecommendations,
 } from '../scraper/anime.js';
+import { createWrapController } from '../../utils/controller.js';
+
+const wrapController = createWrapController('animex');
 
 export const animexHomeController = wrapController({
   cacheKey: () => 'home',

@@ -15,8 +15,7 @@ import {
   xanimeEpisodeSourcesController,
   xanimeProxyController,
 } from '../controllers/index.js';
-import { PLAYER_PAGE_HTML } from '../../ui/generic-player.js';
-import { getPublicUrl } from '../../utils/request-origin.js';
+import { addProxyRoutes } from '../../utils/proxy-routes.js';
 
 const router = new Hono();
 router.get('/', xanimeHomeController);
@@ -33,14 +32,6 @@ router.get('/anime/:animeId/ids', xanimeIdsController);
 router.get('/episode/servers', xanimeEpisodeServersController);
 router.get('/episode/sources', xanimeEpisodeSourcesController);
 
-// Browser tab opening a proxied playlist directly gets an hls.js page (same as hianime).
-router.get('/proxy', (c) => {
-  if ((c.req.header('accept') || '').includes('text/html')) {
-    c.header('Cache-Control', 'no-store');
-    return c.html(PLAYER_PAGE_HTML(getPublicUrl(c)));
-  }
-  return xanimeProxyController(c);
-});
-router.get('/proxy/*', xanimeProxyController);
+addProxyRoutes(router, xanimeProxyController);
 
 export default router;
