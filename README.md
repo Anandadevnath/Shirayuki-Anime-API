@@ -120,14 +120,15 @@ One provider made of all the others, so a client needs to follow only this one. 
 | `/hybrid/anime/:animeId/art?charLimit=24` | Studios, producers, characters |
 | `/hybrid/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids |
 | `/hybrid/anime/:animeId/recommendations` | Similar anime |
-| `/hybrid/episode/servers?episodeId=` | `auto`, the title's own servers, and one server per other stream host |
+| `/hybrid/episode/servers?episodeId=` | `auto`, then every server of every provider that has the episode |
 | `/hybrid/episode/sources?episodeId=&category=sub\|dub&server=` | Stream, checked down to its first segment |
 | `/hybrid/play?animeEpisodeId=one-piece-1&ep=1` | Test player |
 
 - `animeId` is a HiAnime id (`one-piece-1`), an AniList id (`21`) or `provider~id` (`animex~one-piece-21`). Pass back the id that a list gave you.
-- `/browse` of the full lists has HiAnime's pages first, then the titles that only other providers have. That second part is a snapshot; refresh it with `node scripts/build-hybrid-catalog.js` while the server runs.
+- `/browse/az-list` (and `az-list%2FA` to `Z`, `az-list%2Fother`) has every anime of all providers once. It is a snapshot; refresh it with `node scripts/build-hybrid-catalog.js` while the server runs. Names and ids are matched with [anime-offline-database](https://github.com/manami-project/anime-offline-database) (ODbL).
+- The other lists are picked out of A–Z: `most-popular` (20,000+ AniList users), `most-favorite` (1,000+ favourites), `most-watched` and `most-viewed` (20,000+ users watching or finished), and `tv`, `movie`, `ova`, `ona`, `special`, `music` by type.
 - `episodeId` comes from `/episodes` (`one-piece-1~5`). `animeId` with `ep` also works.
-- Without `server`, or with `server=auto`, sources returns the first stream that loads. With one, only that server is tried.
+- Without `server`, or with `server=auto`, sources compares the streams that load and returns the best one, by `quality`, subtitles and skip times. With a server it returns that one; when it is dead or slow, the best other one with `switched: true`.
 - `sources[0].embeddedUrl` always plays as it is. `link` plays too, with the `referer` field when there is one.
 
 ### HiAnime

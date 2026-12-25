@@ -1,5 +1,5 @@
 import { wrapController } from './_cache.js';
-import { createApi, createMemo, parseAnimeId, parseEpisodeQuery, parseServer } from '../_shared.js';
+import { createApi, parseAnimeId, parseEpisodeQuery, parseServer } from '../_shared.js';
 import * as listings from '../scraper/listings.js';
 import { getHybridEpisodeServers, getHybridEpisodeSources, getHybridSubtitles } from '../scraper/streams.js';
 import { badRequest, toPage } from '../../utils/anime-shape.js';
@@ -39,8 +39,6 @@ export const createHybridControllers = (app) => {
     }
   };
 
-  const serversMemo = createMemo(() => 60 * 1000, 500);
-
   return {
     home: controller('home', listings.getHybridHome),
     schedule: controller('schedule', listings.getHybridSchedule),
@@ -64,7 +62,7 @@ export const createHybridControllers = (app) => {
 
     servers: uncached((c) => {
       const { anime, ep } = parseEpisodeQuery(c.req.query());
-      return serversMemo(`${anime.key}|${ep}`, () => getHybridEpisodeServers(apiOf(c), { anime, ep }));
+      return getHybridEpisodeServers(apiOf(c), { anime, ep });
     }),
     sources: uncached((c) =>
       getHybridEpisodeSources(apiOf(c), {

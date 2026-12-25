@@ -1,106 +1,84 @@
 import { readFileSync } from 'node:fs';
-import { norm, posterAnilistId } from './match.js';
+import { norm, posterAnilistId } from '../_shared.js';
 
-const typeOf = (type) => norm(String(type || '').replace(/\(.*/, '')).replace(/^tv(short|special)$/, (_, kind) => (kind === 'short' ? 'tv' : kind));
-const countOf = ({ episodes: e }) => Math.max(e?.total || 0, e?.sub || 0, e?.dub || 0);
-// hianime, anikoto and anv use the same cover files.
-const posterFile = (poster) => /anipixcdn\.co\/.*\/(\w{32})\.\w+$/.exec(poster || '')?.[1];
-
-// One spelling for "2nd Season" and "Season 2", "Shoujo" and "Shojo", "wo" and "o".
-const looseName = (name) =>
-  norm(
-    String(name || '')
-      .toLowerCase()
-      .replace(/&/g, ' and ')
-      .replace(/\b(the|an?|season|part|movie|ova|ona|specials?|tv)\b/g, ' ')
-      .replace(/\b(\d+)(st|nd|rd|th)\b/g, '$1')
-      .replace(/\bwo\b/g, 'o')
-      .replace(/\bhe\b/g, 'e'),
-  ).replace(/ou|oo/g, 'o').replace(/uu/g, 'u');
-
-const isSameShow = (a, b) => {
-  // Two AniList ids are two shows, even under one name (a remake).
-  if (a.anilistId && b.anilistId) return a.anilistId === b.anilistId;
-  const sameType = !a.type || !b.type || a.type === b.type;
-  const sameCount = a.count > 0 && a.count === b.count;
-  // Sites disagree about types (TV or ONA), so an equal length counts as much.
-  if (a.names.some((name) => b.names.includes(name))) return sameType || sameCount;
-  // A film and a special both have one episode, which says little.
-  return sameCount && (sameType || a.count > 1);
-};
-
-// Tells whether a card is a new title: by AniList id, cover file, or name with type and length.
-export const createCatalog = () => {
-  const ids = new Set();
-  const posters = new Set();
-  const shows = new Map(); // name, exact or loose -> shows
-
-  const add = (card) => {
-    const poster = posterFile(card.poster);
-    const titles = [card.title, card.jname].filter(Boolean);
-    const show = {
-      anilistId: posterAnilistId(card.poster),
-      type: typeOf(card.type),
-      count: countOf(card),
-      names: titles.map(norm).filter(Boolean),
-    };
-    const loose = titles.map(looseName).filter((name) => name.length > 5).map((name) => `~${name}`);
-    const keys = new Set([...show.names, ...loose]);
-    const known = [...keys].flatMap((key) => shows.get(key) || []).find((other) => isSameShow(other, show));
-    const isNew = !known && !ids.has(show.anilistId) && !posters.has(poster);
-
-    if (known) known.anilistId ??= show.anilistId;
-    if (show.anilistId) ids.add(show.anilistId);
-    if (poster) posters.add(poster);
-    for (const key of keys) {
-      if (!shows.has(key)) shows.set(key, []);
-      shows.get(key).push(show);
-    }
-    return isNew;
-  };
-  return { add };
-};
-
-// ---- the titles that hianime does not list -----------------------------------
-
+// One row per anime across all providers, made by scripts/build-hybrid-catalog.js. hianime's titles come
+// first and have its bare ids; a title that it lacks has the prefixed id of the first provider that lists it.
+const ROWS = JSON.parse(readFileSync(new URL('../catalog.json', import.meta.url), 'utf-8'));
 const PER_PAGE = 24;
-const EXTRAS = JSON.parse(readFileSync(new URL('../extra-titles.json', import.meta.url), 'utf-8'));
-const byTitle = [...EXTRAS].sort((a, b) => a.title.localeCompare(b.title, 'en'));
 
-const ALL_LISTS = new Set(['most-popular', 'most-favorite', 'most-watched']);
-const TYPE_LISTS = new Set(['tv', 'movie', 'ova', 'ona', 'special']);
-
-// Only for lists without a score, date or status, which these cards do not have.
-export const extrasFor = (category) => {
-  if (category === 'az-list') return byTitle;
-  if (ALL_LISTS.has(category)) return EXTRAS;
-  if (TYPE_LISTS.has(category)) return EXTRAS.filter((card) => typeOf(card.type) === category);
-  const letter = /^az-list\/([a-z]|other)$/i.exec(category)?.[1].toUpperCase();
-  if (!letter) return [];
-  return byTitle.filter(({ title }) => (letter === 'OTHER' ? !/^[a-z]/i.test(title) : title[0].toUpperCase() === letter));
+// "TV Special" -> "special", "TV Short" -> "tv", "TV (? eps)" -> "tv"
+export const typeOf = (type) => {
+  const name = norm(String(type || '').replace(/\(.*/, ''));
+  return { tvshort: 'tv', tvspecial: 'special', unknown: '' }[name] ?? name;
 };
 
-// One page of a hianime list followed by `extras`. `readOwn(page)` gives hianime's own pages, which have another size.
-export const combinedPage = async (readOwn, page, extras) => {
-  const first = await readOwn(1);
-  const size = first.results.length;
-  const lastPage = first.pagination?.totalPages || 1;
-  const last = lastPage > 1 ? await readOwn(lastPage) : first;
-  const ownTotal = (lastPage - 1) * size + last.results.length;
+const collator = new Intl.Collator('en', { numeric: true });
+const isLetter = ({ key }) => /^[a-z]/.test(key);
+// A to Z first, then digits and symbols.
+const byTitle = ROWS.map((card) => ({ card, key: norm(card.title) }))
+  .sort((a, b) => isLetter(b) - isLetter(a) || collator.compare(a.key, b.key));
 
-  const start = (page - 1) * PER_PAGE;
-  const end = start + PER_PAGE;
-  let own = [];
-  if (start < ownTotal) {
-    const from = Math.floor(start / size);
-    const to = Math.floor((Math.min(end, ownTotal) - 1) / size);
-    const pages = await Promise.all(Array.from({ length: to - from + 1 }, (_, i) => readOwn(from + i + 1)));
-    own = pages.flatMap(({ results }) => results).slice(start - from * size, end - from * size);
+// The rows of "az-list" or "az-list/A" ("other" is digits and symbols), or null for another category.
+const azRows = (category) => {
+  const [, letter] = /^az-list(?:\/([a-z]|other))?$/i.exec(category) || [null, null];
+  if (letter === null) return null;
+  if (!letter) return byTitle;
+  if (/^other$/i.test(letter)) return byTitle.filter((row) => !isLetter(row));
+  return byTitle.filter(({ key }) => key[0] === letter.toLowerCase());
+};
+
+// Lists picked out of the catalog by AniList's numbers of users, favourites, and users who watch or finished it.
+const RANKINGS = {
+  'most-popular': ['popularity', 20_000],
+  'most-favorite': ['favourites', 1_000],
+  'most-watched': ['watched', 20_000],
+};
+RANKINGS['most-viewed'] = RANKINGS['most-watched'];
+const TYPES = new Set(['tv', 'movie', 'ova', 'ona', 'special', 'music']);
+
+const sortBy = (rows, key) => rows.sort((a, b) => (b[key] || 0) - (a[key] || 0));
+
+const rowsOf = (category) => {
+  const az = azRows(category);
+  if (az) return az.map(({ card }) => card);
+  if (Object.hasOwn(RANKINGS, category)) {
+    const [key, least] = RANKINGS[category];
+    return sortBy(ROWS.filter((card) => card[key] >= least), key);
   }
-  const totalPages = Math.ceil((ownTotal + extras.length) / PER_PAGE);
+  return TYPES.has(category) ? sortBy(ROWS.filter((card) => typeOf(card.type) === category), 'popularity') : null;
+};
+
+const lists = new Map();
+
+// A page of a list that comes from the catalog, or null when `category` is not one of them.
+export const getCatalogPage = (category, page) => {
+  if (!lists.has(category)) {
+    const rows = rowsOf(category);
+    if (!rows) return null;
+    lists.set(category, rows);
+  }
+  const rows = lists.get(category);
+  const totalPages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
   return {
-    ...first,
-    results: [...own, ...extras.slice(Math.max(0, start - ownTotal), Math.max(0, end - ownTotal))],
+    results: rows.slice((page - 1) * PER_PAGE, page * PER_PAGE),
     pagination: { currentPage: page, hasNextPage: page < totalPages, totalPages },
   };
+};
+
+const byId = new Map(ROWS.map((card) => [card.id, card]));
+export const catalogEntry = (animeKey) => byId.get(animeKey);
+
+const byAnilistId = new Map(ROWS.filter((row) => row.anilistId).map((row) => [row.anilistId, row]));
+const nameKey = ({ title, jname, type }) => [norm(title), norm(jname), typeOf(type)].join('|');
+const byNames = new Map();
+for (const row of ROWS) byNames.set(nameKey(row), byNames.has(nameKey(row)) ? null : row); // null: two shows, so unusable
+
+// Gives the anime cards in a provider's answer the ids that they have in a-z, so that one anime has one id everywhere.
+export const useCatalogIds = (value) => {
+  if (Array.isArray(value)) return value.map(useCatalogIds);
+  if (!value || typeof value !== 'object') return value;
+  const out = Object.fromEntries(Object.entries(value).map(([key, v]) => [key, useCatalogIds(v)]));
+  if (typeof out.id !== 'string' || !out.id.includes('~') || !out.title || byId.has(out.id)) return out;
+  const row = byAnilistId.get(posterAnilistId(out.poster)) || (out.jname && byNames.get(nameKey(out)));
+  return row ? { ...out, id: row.id } : out;
 };

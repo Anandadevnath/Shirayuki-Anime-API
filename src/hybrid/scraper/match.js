@@ -1,4 +1,5 @@
-import { createMemo, firstOf } from '../_shared.js';
+import { catalogEntry } from './catalog.js';
+import { createMemo, firstOf, norm, posterAnilistId } from '../_shared.js';
 import { fetchTitle } from '../../utils/anilist.js';
 import { notFound } from '../../utils/anime-shape.js';
 
@@ -9,13 +10,9 @@ const MISS_TTL_MS = 10 * 60 * 1000;
 const MAX_EPISODE_DRIFT = 2; // providers add a new episode at different times
 const ANILIST_ID_PROVIDERS = new Set(['miruro', 'animefrenzy']);
 
-export const norm = (s) => String(s || '').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const namesOf = ({ title, jname, aliases }) => [title, jname, ...(aliases || [])].map(norm).filter(Boolean);
 const typeOf = ({ type }) => norm(type);
 const countOf = ({ episodes: e }) => Math.max(e?.total || 0, e?.sub || 0, e?.dub || 0);
-
-// AniList's cover files are named after the title's id (bx154587-qQTz.jpg), and many providers use them.
-export const posterAnilistId = (poster) => Number(/\/(?:bx|nx|b)(\d+)-\w+\.\w+/.exec(poster || '')?.[1]) || null;
 
 // Results worth a closer look, best first: { result, sure } where `sure` needs no further check.
 export const pickCandidates = (target, results) => {
@@ -76,6 +73,8 @@ const identifyByTitle = (api, title, exclude) =>
 // What is known about a title: { title, jname, type, episodes, anilistId, malId }.
 export const getIdentity = (api, anime) =>
   identities(anime.key, async () => {
+    const known = catalogEntry(anime.key);
+    if (known?.anilistId) return known;
     if (!anime.provider) return fetchTitle(anime.anilistId);
     const path = `/anime/${encodeURIComponent(anime.id)}`;
     const [details, ids] = await Promise.allSettled([
@@ -92,6 +91,7 @@ export const getIdentity = (api, anime) =>
       throw Object.assign(notFound(`Unknown anime "${anime.key}"`), { fatal: true });
     }
     if (anilistId) return fetchTitle(anilistId);
+    if (known) return known;
     const title = titleFromSlug(anime);
     if (!title) throw details.reason;
     return identifyByTitle(api, title, anime.provider).catch(() => ({ title, anilistId, malId }));

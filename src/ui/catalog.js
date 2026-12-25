@@ -37,8 +37,8 @@ export const API_CATALOG = {
         {
           title: 'Streaming',
           items: [
-            { label: 'Episode servers', path: '/api/v2/hybrid/episode/servers?episodeId=one-piece-1~1', desc: 'Auto, the own servers of the title, and one server per other stream host.' },
-            { label: 'Episode sources', path: '/api/v2/hybrid/episode/sources?episodeId=one-piece-1~1&category=sub', desc: 'The first stream that really plays. Add server= to ask for one server only.' },
+            { label: 'Episode servers', path: '/api/v2/hybrid/episode/servers?episodeId=one-piece-1~1', desc: 'Auto, then every server of every provider that has the episode.' },
+            { label: 'Episode sources', path: '/api/v2/hybrid/episode/sources?episodeId=one-piece-1~1&category=sub', desc: 'The best stream that really plays. Add server= to choose one.' },
           ],
         },
       ],

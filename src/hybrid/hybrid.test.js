@@ -1,8 +1,10 @@
 // Run with: node --test src/hybrid/hybrid.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyResult, firstOf, isSiteDown, parseAnimeId, parseEpisodeQuery, parseServer, stampIds } from './_shared.js';
-import { combinedPage, createCatalog } from './scraper/catalog.js';
+import { bestOf, emptyResult, firstOf, isSiteDown, parseAnimeId, parseEpisodeQuery, parseServer, stampIds } from './_shared.js';
+import { getCatalogPage, useCatalogIds } from './scraper/catalog.js';
+import { createCatalog, createResolver } from '../../scripts/hybrid-catalog.js';
+import { addStats } from '../../scripts/anilist-stats.js';
 import { isSameTitle, pickCandidates } from './scraper/match.js';
 
 test('ids round-trip and reject unknown providers and paths', () => {
@@ -64,27 +66,70 @@ test('a slow page does not mark a site as down', () => {
   assert.equal(isSiteDown({ status: 403 }, '/schedule'), true);
 });
 
-test('the catalog keeps remakes and drops repeats', () => {
-  const { add } = createCatalog();
-  const poster = (id) => `https://a/bx${id}-abc.jpg`;
-  assert.equal(add({ title: 'Fruits Basket', type: 'TV' }), true);
-  assert.equal(add({ title: 'FRUITS BASKET!', type: 'tv', poster: poster(120) }), false);
-  assert.equal(add({ title: 'Fruits Basket', type: 'TV', poster: poster(105334) }), true);
-  assert.equal(add({ title: 'Other name', type: 'TV', poster: poster(120) }), false);
-  assert.equal(add({ title: 'Fruits Basket', type: 'Movie' }), true);
-  assert.equal(add({ title: 'ReLIFE', type: 'TV', episodes: { sub: 13 } }), true);
-  assert.equal(add({ title: 'ReLIFE', type: 'ONA', episodes: { sub: 13 } }), false);
-  assert.equal(add({ title: 'No Guns Life 2nd Season', type: 'TV', episodes: { sub: 12 } }), true);
-  assert.equal(add({ title: 'No Guns Life Season 2', type: 'TV', episodes: { sub: 12 } }), false);
-  assert.equal(add({ title: 'No Guns Life', type: 'TV', episodes: { sub: 12 } }), true);
+test('the catalog has one row per anime', () => {
+  const entry = (id, title, type, episodes, synonyms = []) => ({ sources: [`https://anilist.co/anime/${id}`], title, type, episodes, synonyms });
+  const add = createCatalog(createResolver([
+    entry(120, 'Fruits Basket', 'TV', 26),
+    entry(105334, 'Fruits Basket 1st Season', 'TV', 25, ['Fruits Basket (2019)', 'Fruits Basket']),
+    entry(21, 'One Piece', 'TV', 0, ['ワンピース', 'OP']),
+  ]));
+  const isNew = (title, type, sub, rest) => Boolean(add({ id: 'x', title, type, episodes: { sub }, ...rest }));
+  assert.equal(add({ id: 1, title: 'One Piece', type: 'TV', jname: 'OP' }).anilistId, 21);
+  assert.equal(isNew('ワンピース', 'TV', 1100), false);
+  assert.equal(isNew('Fruits Basket', 'TV', 26), true);
+  assert.equal(isNew('Fruits Basket', 'TV', 25), true);
+  assert.equal(isNew('Furuba', 'TV', 25, { poster: 'https://a/bx105334-abc.jpg' }), false);
+  const own = { type: 'TV', episodes: { sub: 12 } };
+  assert.ok(add({ id: 2, title: 'Love is War', ...own }, { trusted: true }));
+  assert.ok(add({ id: 3, title: 'Love is War?', ...own }, { trusted: true }));
+  assert.equal(add({ id: 4, title: 'Love is War', ...own }, { trusted: true }), null);
+  // Not in the database: compare names, types and lengths.
+  assert.equal(isNew('ReLIFE', 'TV', 13), true);
+  assert.equal(isNew('ReLIFE', 'ONA', 13), false);
+  assert.equal(isNew('No Guns Life 2nd Season', 'TV', 12), true);
+  assert.equal(isNew('No Guns Life Season 2', 'TV', 12), false);
+  assert.equal(isNew('No Guns Life', 'TV', 12), true);
 });
 
-test('combined pages hold every title once, in order', async () => {
-  const own = Array.from({ length: 65 }, (_, i) => `own${i}`);
-  const extras = Array.from({ length: 31 }, (_, i) => `extra${i}`);
-  const readOwn = async (n) => ({ results: own.slice((n - 1) * 30, n * 30), pagination: { totalPages: 3 } });
-  const pages = await Promise.all([1, 2, 3, 4, 5].map((n) => combinedPage(readOwn, n, extras)));
-  assert.deepEqual(pages.flatMap((p) => p.results), [...own, ...extras]);
-  assert.deepEqual(pages.map((p) => p.results.length), [24, 24, 24, 24, 0]);
-  assert.deepEqual(pages[3].pagination, { currentPage: 4, hasNextPage: false, totalPages: 4 });
+test('every list is a part of a-z, in its own order', () => {
+  const read = (category) => {
+    const { totalPages } = getCatalogPage(category, 1).pagination;
+    return Array.from({ length: totalPages }, (_, i) => getCatalogPage(category, i + 1).results).flat();
+  };
+  const all = read('az-list');
+  const ids = new Set(all.map(({ id }) => id));
+  assert.equal(ids.size, all.length);
+  const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'other'].map((l) => read(`az-list/${l}`).length);
+  assert.equal(letters.reduce((a, b) => a + b), all.length);
+  for (const [category, key] of [['most-popular', 'popularity'], ['most-favorite', 'favourites'], ['most-watched', 'watched']]) {
+    const rows = read(category);
+    assert.ok(rows.length > 100 && rows.length < all.length / 4);
+    assert.ok(rows.every((row, i) => ids.has(row.id) && (i === 0 || row[key] <= rows[i - 1][key])));
+  }
+  assert.equal(getCatalogPage('top-airing', 1), null);
+});
+
+test('stats go to the season they belong to', () => {
+  const rows = ['Love is War', 'Love is War?'].map((title) => ({ title, type: 'TV', episodes: { sub: 12 } }));
+  const stat = (id, name) => ({ id, type: 'TV', episodes: 12, names: [name], popularity: id });
+  assert.deepEqual(addStats(rows, [stat(2, 'Love is War?'), stat(1, 'Love is War'), stat(3, 'Gone')]), ['Gone']);
+  assert.deepEqual(rows.map(({ anilistId }) => anilistId), [1, 2]);
+});
+
+test('bestOf compares what answers in time and skips failures', async () => {
+  const after = (ms, value) => () => new Promise((resolve) => { setTimeout(resolve, ms, value); });
+  const fail = async () => { throw new Error('down'); };
+  const options = { width: 3, grace: 40, score: (n) => n, enough: (n) => n >= 1080 };
+  assert.equal(await bestOf([after(1, 480), after(10, 720), after(500, 1000)], options), 720);
+  assert.equal(await bestOf([after(1, 1080), after(10, 2000)], options), 1080);
+  assert.equal(await bestOf([fail, fail, fail, after(1, 5)], options), 5);
+  await assert.rejects(bestOf([fail, fail], options), /down/);
+  await assert.rejects(bestOf([after(200, 1)], { ...options, deadline: 10 }), { status: 504 });
+});
+
+test('cards of other providers get the a-z id', () => {
+  const [row] = getCatalogPage('most-popular', 1).results;
+  const poster = `https://a/bx${row.anilistId}-abc.jpg`;
+  const { results } = useCatalogIds({ results: [{ id: 'animex~x', title: 'x', poster }, { id: 'animex~y', title: 'No such show' }] });
+  assert.deepEqual(results.map(({ id }) => id), [row.id, 'animex~y']);
 });

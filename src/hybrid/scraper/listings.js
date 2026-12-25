@@ -1,9 +1,12 @@
 import { LIST_ORDER, byHealth, emptyResult, firstOf, isOutage, stampIds, toEpisodeId } from '../_shared.js';
-import { combinedPage, extrasFor } from './catalog.js';
+import { getCatalogPage, useCatalogIds } from './catalog.js';
 import { requireMatch } from './match.js';
 import { notFound } from '../../utils/anime-shape.js';
 
-const read = async (api, provider, path, ms) => ({ provider, data: stampIds(provider, await api.get(provider, path, ms)) });
+const read = async (api, provider, path, ms) => ({
+  provider,
+  data: useCatalogIds(stampIds(provider, await api.get(provider, path, ms))),
+});
 
 // `listKey` names the array that must not be empty for an answer to count.
 const readFull = async (api, provider, path, listKey) => {
@@ -37,23 +40,8 @@ const paged = async (api, path, page) => {
 
 export const getHybridSearch = (api, { q, page }) => paged(api, `/search?q=${encodeURIComponent(q)}`, page);
 
-export const getHybridBrowse = async (api, { category, page }) => {
-  const path = `/browse/${encodeURIComponent(category)}`;
-  const extras = extrasFor(category);
-  if (!extras.length) return paged(api, path, page);
-  const readOwn = async (n) => {
-    const listing = await paged(api, path, n);
-    if (listing.provider !== 'hianime') throw Object.assign(new Error('hianime is down'), { notOwn: true });
-    return listing;
-  };
-  try {
-    return await combinedPage(readOwn, page, extras);
-  } catch (err) {
-    // Another provider's list has its own mix of titles, so the extras would repeat some of them.
-    if (err.notOwn) return paged(api, path, page);
-    throw err;
-  }
-};
+export const getHybridBrowse = async (api, { category, page }) =>
+  getCatalogPage(category, page) ?? paged(api, `/browse/${encodeURIComponent(category)}`, page);
 export const getHybridGenre = (api, { genre, page }) => paged(api, `/genre/${encodeURIComponent(genre)}`, page);
 
 export const getHybridSearchSuggestion = async (api, { q }) =>

@@ -1,23 +1,23 @@
 import { badRequest } from '../utils/anime-shape.js';
 
 // Every provider the hybrid can use, best streams first. The lowercase name is the provider's id.
-// `family` groups providers whose streams come from the same host: when it is down, they all are.
+// The first three have different stream hosts, because they are compared first.
 // `direct`: `link` plays with `referer` alone. The other links need the provider's own proxy.
 // `checked`: the provider itself already loads a segment before it answers.
 export const PROVIDERS = {
-  hianime: { name: 'HiAnime', family: 'megaplay', direct: true },
-  animex: { name: 'AnimeX', family: 'animex', direct: true },
-  anikoto: { name: 'Anikoto', family: 'megaplay', direct: true },
-  reanime: { name: 'ReAnime', family: 'flixcloud' },
-  miruro: { name: 'Miruro', family: 'miruro', checked: true },
-  anikage: { name: 'Anikage', family: 'anikage', checked: true },
-  anv: { name: 'ANV', family: 'anv', checked: true },
-  xanime: { name: 'Xanime', family: 'xanime' },
-  nexus: { name: 'Nexus', family: 'megaplay' },
-  animefrenzy: { name: 'AnimeFrenzy', family: 'flixcloud' },
-  anilight: { name: 'AniLight', family: 'megaplay' },
-  animotvslash: { name: 'AnimoTVSlash', family: 'megaplay' },
-  anipm: { name: 'AniPM', family: 'megaplay' },
+  hianime: { name: 'HiAnime', direct: true },
+  animex: { name: 'AnimeX', direct: true },
+  reanime: { name: 'ReAnime' },
+  anikoto: { name: 'Anikoto', direct: true },
+  miruro: { name: 'Miruro', checked: true },
+  anikage: { name: 'Anikage', checked: true },
+  anv: { name: 'ANV', checked: true },
+  xanime: { name: 'Xanime' },
+  nexus: { name: 'Nexus' },
+  animefrenzy: { name: 'AnimeFrenzy' },
+  anilight: { name: 'AniLight' },
+  animotvslash: { name: 'AnimoTVSlash' },
+  anipm: { name: 'AniPM' },
 };
 export const STREAM_ORDER = Object.keys(PROVIDERS);
 // hianime first, because its ids are the hybrid's own; then the most complete catalogs.
@@ -76,6 +76,12 @@ export const stampIds = (provider, value) => {
     }),
   );
 };
+
+// A name without case, accents, spaces and punctuation.
+export const norm = (s) => String(s || '').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+// AniList's cover files are named after the title's id (bx154587-qQTz.jpg), and many providers use them.
+export const posterAnilistId = (poster) => Number(/\/(?:bx|nx|b)(\d+)-\w+\.\w+/.exec(poster || '')?.[1]) || null;
 
 // ---- calls -------------------------------------------------------------------
 
@@ -183,6 +189,49 @@ export const firstOf = (tasks, { delay = 6500, width = 1, deadline = DEADLINE_MS
     clearTimeout(timer);
   });
 };
+
+// Runs `width` tasks side by side, and the next one when one fails. After the first success the others get `grace` ms
+// more, unless it is already `enough`. Then the highest `score(value, index)` wins.
+export const bestOf = (tasks, { width, grace, score, enough, deadline = DEADLINE_MS }) =>
+  new Promise((resolve, reject) => {
+    const found = [];
+    const errors = [];
+    let next = 0;
+    let running = 0;
+    let done = false;
+    let graceTimer;
+
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(graceTimer);
+      clearTimeout(deadlineTimer);
+      if (found.length) resolve(found.reduce((a, b) => (b.score > a.score ? b : a)).value);
+      else reject(errors.find(Boolean) || Object.assign(new Error('No provider answered in time'), { status: 504 }));
+    };
+    const deadlineTimer = setTimeout(finish, deadline);
+    const launch = () => {
+      const i = next++;
+      running++;
+      tasks[i]().then(
+        (value) => {
+          running--;
+          found.push({ value, score: score(value, i) });
+          if (enough(value) || !running) return finish();
+          graceTimer ??= setTimeout(finish, grace);
+        },
+        (err) => {
+          running--;
+          errors[i] = err;
+          if (err.fatal) return finish();
+          if (!done && !found.length && next < tasks.length) launch();
+          if (!running) finish();
+        },
+      );
+    };
+    while (running < width && next < tasks.length) launch();
+    if (!tasks.length) finish();
+  });
 
 // Remembers a promise's value for `ttl(value)` ms and shares calls in flight. Errors are not kept.
 export const createMemo = (ttl, maxSize = 2000) => {
