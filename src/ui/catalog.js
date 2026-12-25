@@ -6,6 +6,44 @@ export const API_CATALOG = {
   tagline: 'A unified anime API across multiple providers — listings, search, metadata & HLS streaming.',
   providers: [
     {
+      id: 'hybrid',
+      name: 'Hybrid',
+      accent: '#facc15',
+      source: 'all providers below, with automatic fallback',
+      groups: [
+        {
+          title: 'Listings',
+          items: [
+            { label: 'Home', path: '/api/v2/hybrid', desc: 'Spotlight, trending, featured, top-viewed & latest blocks. Missing blocks are filled from other providers.' },
+            { label: 'Browse', path: '/api/v2/hybrid/browse/most-popular?page=1', desc: 'Category and ranking pages from the first provider that has them.' },
+            { label: 'Schedule', path: '/api/v2/hybrid/schedule', desc: 'Weekly release calendar.' },
+            { label: 'Anime details', path: '/api/v2/hybrid/anime/one-piece-1', desc: 'Details, with missing fields filled from other providers. Takes a HiAnime id, an AniList id (21) or provider~id.' },
+            { label: 'Episodes', path: '/api/v2/hybrid/anime/one-piece-1/episodes', desc: 'Episode list. Each episodeId is all that servers and sources need.' },
+            { label: 'Seasons', path: '/api/v2/hybrid/anime/one-piece-1/seasons', desc: 'Franchise seasons in order.' },
+            { label: 'Characters', path: '/api/v2/hybrid/anime/one-piece-1/characters?limit=24', desc: 'Characters with voice actors.' },
+            { label: 'Art', path: '/api/v2/hybrid/anime/one-piece-1/art', desc: 'Studios, producers, characters & lead company.' },
+            { label: 'External IDs', path: '/api/v2/hybrid/anime/one-piece-1/ids', desc: 'MAL, AniList, Kitsu, TMDB & IMDb ids.' },
+            { label: 'Recommendations', path: '/api/v2/hybrid/anime/one-piece-1/recommendations', desc: 'Similar anime.' },
+          ],
+        },
+        {
+          title: 'Search',
+          items: [
+            { label: 'Search', path: '/api/v2/hybrid/search?q=naruto&page=1', desc: 'Keyword search.' },
+            { label: 'Genre', path: '/api/v2/hybrid/genre/action?page=1', desc: 'Titles by genre.' },
+            { label: 'Suggestions', path: '/api/v2/hybrid/search/suggestion?q=naruto', desc: 'Autocomplete suggestions.' },
+          ],
+        },
+        {
+          title: 'Streaming',
+          items: [
+            { label: 'Episode servers', path: '/api/v2/hybrid/episode/servers?episodeId=one-piece-1~1', desc: 'Auto, the own servers of the title, and one server per other stream host.' },
+            { label: 'Episode sources', path: '/api/v2/hybrid/episode/sources?episodeId=one-piece-1~1&category=sub', desc: 'The first stream that really plays. Add server= to ask for one server only.' },
+          ],
+        },
+      ],
+    },
+    {
       id: 'hianime',
       name: 'HiAnime',
       accent: '#f472b6',

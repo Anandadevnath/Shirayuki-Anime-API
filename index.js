@@ -29,6 +29,7 @@ import animefrenzyRouter from "./src/animefrenzy/router/index.js";
 import anipmRouter from "./src/anipm/router/index.js";
 import nexusRouter from "./src/nexus/router/index.js";
 import xanimeRouter from "./src/xanime/router/index.js";
+import { createHybridRouter } from "./src/hybrid/router/index.js";
 import { API_CATALOG } from "./src/ui/catalog.js";
 import { renderLandingPage, renderProviderPage } from "./src/ui/landing.js";
 import { createPlayPage } from "./src/ui/play-page.js";
@@ -125,6 +126,10 @@ app.route("/api/v2/animex/play", createPlayPage("/api/v2/animex/episode/sources"
 // reanime streams are resolved server-side (WASM de-obfuscation + XOR-decrypted
 // playlist) and served through /proxy, so it uses the same HLS player page.
 app.route("/api/v2/reanime/play", createPlayPage("/api/v2/reanime/episode/sources"));
+
+// One provider made of all the others. It calls the routes above inside this process.
+app.route("/api/v2/hybrid/play", createPlayPage("/api/v2/hybrid/episode/sources"));
+app.route("/api/v2/hybrid", createHybridRouter(app));
 
 // Render health check (render.yaml healthCheckPath).
 app.get("/health", (c) => c.json({ success: true }));

@@ -17,6 +17,7 @@ ships with the project at `/`.
 
 | Provider | Upstream | Coverage |
 |----------|----------|----------|
+| **Hybrid** | all of the below | Every endpoint, with automatic fallback between providers |
 | **HiAnime** | `hianime.at` | Listings, search, seasons, characters, streaming (MegaPlay + vidplay resolvers) |
 | **Anikoto** | `anikototv.to` | Home, search, details, streaming (MegaPlay resolver) |
 | **Animex** | `animex.one` | GraphQL catalog, search, streaming (player API) |
@@ -99,6 +100,35 @@ Base URL: `http://localhost:4000/api/v2`
 - Metadata responses are cached in memory for 5 minutes per route + parameter set;
   resolved stream sources for 60 seconds (provider tokens expire quickly). The cache
   is per process and cleared on restart.
+
+### Hybrid
+
+One provider made of all the others, so a client needs to follow only this one. Responses have the HiAnime shape plus `provider`, the provider that answered. When a site is down, blocked or lacks the title, the next one is used.
+
+| Endpoint | Description |
+| --- | --- |
+| `/hybrid` | Home, with missing blocks filled from other providers |
+| `/hybrid/schedule` | Weekly release calendar |
+| `/hybrid/browse/:category?page=1` | Categories and rankings, from the first provider that has them |
+| `/hybrid/genre/:genre?page=1` | Titles by genre |
+| `/hybrid/search?q=naruto&page=1` | Search |
+| `/hybrid/search/suggestion?q=naruto` | Autocomplete |
+| `/hybrid/anime/:animeId` | Details, with missing fields filled from other providers |
+| `/hybrid/anime/:animeId/episodes` | Episode list |
+| `/hybrid/anime/:animeId/seasons` | Franchise seasons |
+| `/hybrid/anime/:animeId/characters?limit=24` | Characters with voice actors |
+| `/hybrid/anime/:animeId/art?charLimit=24` | Studios, producers, characters |
+| `/hybrid/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids |
+| `/hybrid/anime/:animeId/recommendations` | Similar anime |
+| `/hybrid/episode/servers?episodeId=` | `auto`, the title's own servers, and one server per other stream host |
+| `/hybrid/episode/sources?episodeId=&category=sub\|dub&server=` | Stream, checked down to its first segment |
+| `/hybrid/play?animeEpisodeId=one-piece-1&ep=1` | Test player |
+
+- `animeId` is a HiAnime id (`one-piece-1`), an AniList id (`21`) or `provider~id` (`animex~one-piece-21`). Pass back the id that a list gave you.
+- `/browse` of the full lists has HiAnime's pages first, then the titles that only other providers have. That second part is a snapshot; refresh it with `node scripts/build-hybrid-catalog.js` while the server runs.
+- `episodeId` comes from `/episodes` (`one-piece-1~5`). `animeId` with `ep` also works.
+- Without `server`, or with `server=auto`, sources returns the first stream that loads. With one, only that server is tried.
+- `sources[0].embeddedUrl` always plays as it is. `link` plays too, with the `referer` field when there is one.
 
 ### HiAnime
 

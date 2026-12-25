@@ -73,3 +73,27 @@ export const fetchRecommendedTitles = async (idMal) => {
     .filter(({ rating, mediaRecommendation: media }) => rating > 0 && media?.type === 'ANIME')
     .map(({ mediaRecommendation: { format, title } }) => ({ title: title.english || title.romaji, jname: title.romaji, type: format }));
 };
+
+const TITLE_QUERY = `query ($id: Int) {
+  Media(id: $id, type: ANIME) { idMal format episodes synonyms title { english romaji } }
+}`;
+
+// The names of an AniList title, for finding it on a provider.
+export const fetchTitle = async (id) => {
+  const { data } = await axios.post(
+    ANILIST_URL,
+    { query: TITLE_QUERY, variables: { id } },
+    { proxy: false, timeout: 8000, validateStatus: (status) => status === 200 || status === 404 },
+  );
+  const media = data?.data?.Media;
+  if (!media) throw Object.assign(new Error(`Unknown AniList id ${id}`), { status: 404, fatal: true });
+  return {
+    title: media.title.english || media.title.romaji,
+    jname: media.title.romaji,
+    aliases: media.synonyms,
+    type: media.format,
+    episodes: { total: media.episodes },
+    anilistId: id,
+    malId: media.idMal,
+  };
+};

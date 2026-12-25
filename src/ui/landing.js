@@ -13,7 +13,8 @@ const esc = (s) =>
     .replace(/"/g, '&quot;');
 
 const countEndpoints = (p) => p.groups.reduce((n, g) => n + g.items.length, 0);
-const hostOf = (p) => new URL(p.site).host.replace(/^www\./, '');
+// The hybrid has no site of its own.
+const hostOf = (p) => (p.site ? new URL(p.site).host.replace(/^www\./, '') : p.source);
 
 // What a provider supports, read from its endpoint paths.
 const FEATURES = [
@@ -293,7 +294,7 @@ export const renderLandingPage = () =>
     description: API_CATALOG.tagline,
     body: `
   <header class="wrap hero">
-    <h1>One response shape for ${providers.length} anime sites</h1>
+    <h1>One response shape for ${providers.filter((p) => p.site).length} anime sites</h1>
     <p>Every endpoint is a <code>GET</code> under <code>/api/v2/&lt;provider&gt;</code> and returns
       <code>{ success, data, extractionTimeSec }</code>. Pick a provider to see and try its endpoints.</p>
   </header>
@@ -368,7 +369,9 @@ export const renderProviderPage = (providerId, origin = '') => {
       <header class="phead">
         <div>
           <h1>${esc(p.name)}</h1>
-          <p>${countEndpoints(p)} endpoints from <a href="${esc(p.site)}" target="_blank" rel="noopener noreferrer">${esc(hostOf(p))}</a></p>
+          <p>${countEndpoints(p)} endpoints from ${
+            p.site ? `<a href="${esc(p.site)}" target="_blank" rel="noopener noreferrer">${esc(hostOf(p))}</a>` : esc(hostOf(p))
+          }</p>
         </div>
         ${filterBox({ label: `Filter ${p.name} endpoints`, scope: '#endpoints' })}
       </header>

@@ -429,7 +429,7 @@ export const createPlayPage = (apiPath) => {
     // Every query value is reflected into HTML attributes, so escape it (reflected XSS).
     const animeEpisodeId = escapeHtml(c.req.query('animeEpisodeId') || c.req.query('animeId') || 'naruto-eybxz');
     const ep = escapeHtml(c.req.query('ep') || '1');
-    const server = escapeHtml(c.req.query('server') || 'hd-1');
+    const server = escapeHtml(c.req.query('server') || (provider === 'hybrid' ? 'Auto' : 'hd-1'));
     const category = c.req.query('category') === 'dub' ? 'dub' : 'sub';
     c.header('Cache-Control', 'no-store');
     return c.html(PLAY_PAGE({ base, provider, animeEpisodeId, ep, server, category }));
