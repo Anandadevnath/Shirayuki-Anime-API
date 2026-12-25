@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shirayuki</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1" defer></script>
+<script src="app.js" type="module"></script>
+</head>
+<body>
+<header>
+  <nav class="bar" aria-label="Main">
+    <a class="brand" href="#/"><span class="glyph" lang="ja" aria-hidden="true">桜</span><span class="name">Shirayuki</span></a>
+    <a href="#/" data-view="home">Home</a>
+    <a href="#/browse/most-popular/1" data-view="browse">Browse</a>
+    <a href="#/schedule" data-view="schedule">Schedule</a>
+  </nav>
+  <a class="round" href="#/search" aria-label="Search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5"/></svg>
+  </a>
+</header>
+<main id="view"></main>
+<footer>
+  <div class="foot">
+    <a class="brand" href="#/"><span class="glyph" lang="ja" aria-hidden="true">桜</span>Shirayuki</a>
+    <nav class="bar" aria-label="Lists">
+      <a href="#/browse/top-airing/1">Airing</a>
+      <a href="#/browse/top-upcoming/1">Upcoming</a>
+      <a href="#/browse/movie/1">Movies</a>
+      <a href="#/browse/tv/1">TV shows</a>
+      <a href="#/browse/az-list/1">All titles</a>
+    </nav>
+  </div>
+  <div id="status" role="status"></div>
+</footer>
+</body>
+</html>
