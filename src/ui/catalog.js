@@ -15,7 +15,7 @@ export const API_CATALOG = {
           title: 'Listings',
           items: [
             { label: 'Home', path: '/api/v2/hybrid', desc: 'Spotlight, trending, featured, top-viewed & latest blocks. The lists hold what most providers share, and missing blocks are filled from the others.' },
-            { label: 'Browse', path: '/api/v2/hybrid/browse/most-popular?page=1', desc: 'Category and ranking pages from the first provider that has them.' },
+            { label: 'Browse', path: '/api/v2/hybrid/browse/az-list?page=1', desc: 'Category pages (az-list, tv, movie, ova, top-airing, top-upcoming, recently-updated...).' },
             { label: 'Schedule', path: '/api/v2/hybrid/schedule', desc: 'Release calendar for the next 7 days (UTC), merged from every provider.' },
             { label: 'Anime details', path: '/api/v2/hybrid/anime/one-piece-1', desc: 'Details, with missing fields filled from other providers. Takes a HiAnime id, an AniList id (21) or provider~id.' },
             { label: 'Episodes', path: '/api/v2/hybrid/anime/one-piece-1/episodes', desc: 'Episode list. Each episodeId is all that servers and sources need.' },
@@ -24,6 +24,19 @@ export const API_CATALOG = {
             { label: 'Art', path: '/api/v2/hybrid/anime/one-piece-1/art', desc: 'Studios, producers, characters & lead company.' },
             { label: 'External IDs', path: '/api/v2/hybrid/anime/one-piece-1/ids', desc: 'MAL, AniList, Kitsu, TMDB & IMDb ids.' },
             { label: 'Recommendations', path: '/api/v2/hybrid/anime/one-piece-1/recommendations', desc: 'Similar anime.' },
+          ],
+        },
+        {
+          title: 'Rankings',
+          items: [
+            { label: 'Top rated', path: '/api/v2/hybrid/browse/top-rated?page=1', desc: 'Scored 8.5 and up, most popular first.' },
+            { label: 'Overrated', path: '/api/v2/hybrid/browse/overrated?page=1', desc: 'Popular titles scored only 5.5 to 6.5.' },
+            { label: 'Underrated', path: '/api/v2/hybrid/browse/underrated?page=1', desc: 'TV series scored 7.5 to 8.5, leaving out the best-known ones.' },
+            { label: 'Worst rated', path: '/api/v2/hybrid/browse/worst-rated?page=1', desc: 'TV series with the lowest scores, under 5.5.' },
+            { label: 'Classics', path: '/api/v2/hybrid/browse/classics?page=1', desc: 'TV series from 2005 or earlier scored 7.5 and up.' },
+            { label: 'Most popular', path: '/api/v2/hybrid/browse/most-popular?page=1', desc: 'Titles with the most AniList users, across all providers.' },
+            { label: 'Most favorite', path: '/api/v2/hybrid/browse/most-favorite?page=1', desc: 'Titles with the most AniList favourites, across all providers.' },
+            { label: 'Most watched', path: '/api/v2/hybrid/browse/most-watched?page=1', desc: 'Titles that the most AniList users watch or finished, across all providers.' },
           ],
         },
         {

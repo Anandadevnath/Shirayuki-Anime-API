@@ -24,7 +24,8 @@ One provider made of all the others, so a client needs to follow only this one. 
 | --- | --- |
 | `/hybrid` | Home, with missing blocks filled from other providers. Trending, airing, upcoming and most viewed hold what at least three providers share, latest episodes what two share |
 | `/hybrid/schedule` | Release calendar for the next 7 days (UTC), merged from every provider |
-| `/hybrid/browse/:category?page=1` | Categories and rankings, from the first provider that has them |
+| `/hybrid/browse/:category?page=1` | Categories (`az-list`, `tv`, `movie`, `top-airing`, `top-upcoming`, `recently-updated`, …), from the catalog or the first provider that has them |
+| `/hybrid/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+), `overrated` (popular but 5.5–6.5), `underrated` (TV, 7.5–8.5, best-known titles left out), `worst-rated` (TV under 5.5), `classics` (TV, 7.5+, from 2005 or earlier), `most-popular`, `most-favorite`, `most-watched` |
 | `/hybrid/genre/:genre?page=1` | Titles by genre |
 | `/hybrid/search?q=naruto&page=1` | Search |
 | `/hybrid/search/suggestion?q=naruto` | Autocomplete |

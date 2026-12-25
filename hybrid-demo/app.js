@@ -201,6 +201,7 @@ const home = async (_, signal) => {
 
 const LISTS = {
   'most-popular': 'Popular', 'top-rated': 'Top rated', 'top-airing': 'Airing', 'top-upcoming': 'Upcoming', 'most-favorite': 'Favorites',
+  'most-watched': 'Most watched', underrated: 'Underrated', overrated: 'Overrated', 'worst-rated': 'Worst rated', classics: 'Classics',
   tv: 'TV', movie: 'Movies', ova: 'OVA', ona: 'ONA', special: 'Specials', 'az-list': 'All titles',
 };
 const GENRES = ['Action', 'Adventure', 'Comedy', 'Drama', 'Ecchi', 'Fantasy', 'Horror', 'Mecha', 'Music', 'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports', 'Supernatural', 'Thriller'];
