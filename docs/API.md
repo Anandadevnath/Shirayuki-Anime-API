@@ -23,7 +23,7 @@ One provider made of all the others, so a client needs to follow only this one. 
 | Endpoint | Description |
 | --- | --- |
 | `/hybrid` | Home, with missing blocks filled from other providers |
-| `/hybrid/schedule` | Weekly release calendar |
+| `/hybrid/schedule` | Release calendar for the next 7 days (UTC), merged from every provider |
 | `/hybrid/browse/:category?page=1` | Categories and rankings, from the first provider that has them |
 | `/hybrid/genre/:genre?page=1` | Titles by genre |
 | `/hybrid/search?q=naruto&page=1` | Search |

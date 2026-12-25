@@ -1,6 +1,7 @@
 import { wrapController } from './_cache.js';
 import { createApi, parseAnimeId, parseEpisodeQuery, parseServer } from '../_shared.js';
 import * as listings from '../scraper/listings.js';
+import { getHybridSchedule } from '../scraper/schedule.js';
 import { getHybridEpisodeServers, getHybridEpisodeSources, getHybridSubtitles } from '../scraper/streams.js';
 import { badRequest, toPage } from '../../utils/anime-shape.js';
 import { getRequestOrigin } from '../../utils/request-origin.js';
@@ -41,7 +42,7 @@ export const createHybridControllers = (app) => {
 
   return {
     home: controller('home', listings.getHybridHome),
-    schedule: controller('schedule', listings.getHybridSchedule),
+    schedule: controller('schedule', getHybridSchedule),
     browse: controller('browse', listings.getHybridBrowse, (c) => ({
       category: c.req.param('category'),
       page: toPage(c.req.query('page')),

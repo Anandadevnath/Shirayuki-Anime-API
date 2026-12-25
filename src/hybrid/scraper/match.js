@@ -45,7 +45,7 @@ export const isSameTitle = (target, result, ids) => {
 const identities = createMemo(({ anilistId }) => (anilistId ? DAY_MS : MISS_TTL_MS));
 const matches = createMemo((match) => (match ? DAY_MS : MISS_TTL_MS));
 
-const knownAnilistId = ({ provider, id }) => {
+export const knownAnilistId = ({ provider, id }) => {
   if (ANILIST_ID_PROVIDERS.has(provider)) return Number(id) || null;
   return provider === 'animex' ? Number(/-(\d+)$/.exec(id)?.[1]) || null : null;
 };

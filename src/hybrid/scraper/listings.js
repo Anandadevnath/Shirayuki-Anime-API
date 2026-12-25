@@ -19,9 +19,8 @@ const answer = ({ provider, data }) => ({ ...data, provider });
 
 // ---- lists -------------------------------------------------------------------
 
-const firstPage = (api, path, listKey, { order = LIST_ORDER, delay } = {}) =>
+const firstPage = (api, path, listKey, { order = LIST_ORDER } = {}) =>
   firstOf(byHealth(order).map((p) => () => readFull(api, p, path, listKey)), {
-    delay,
     onProvisional: api.onProvisional,
   });
 
@@ -46,9 +45,6 @@ export const getHybridGenre = (api, { genre, page }) => paged(api, `/genre/${enc
 
 export const getHybridSearchSuggestion = async (api, { q }) =>
   answer(await firstPage(api, `/search/suggestion?q=${encodeURIComponent(q)}`, 'suggestions'));
-
-// hianime needs up to 20 seconds for a schedule that it has not cached, so do not wait long for it.
-export const getHybridSchedule = async (api) => answer(await firstPage(api, '/schedule', 'week', { delay: 2500 }));
 
 // ---- home --------------------------------------------------------------------
 

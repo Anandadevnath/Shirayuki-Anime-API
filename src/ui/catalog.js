@@ -16,7 +16,7 @@ export const API_CATALOG = {
           items: [
             { label: 'Home', path: '/api/v2/hybrid', desc: 'Spotlight, trending, featured, top-viewed & latest blocks. Missing blocks are filled from other providers.' },
             { label: 'Browse', path: '/api/v2/hybrid/browse/most-popular?page=1', desc: 'Category and ranking pages from the first provider that has them.' },
-            { label: 'Schedule', path: '/api/v2/hybrid/schedule', desc: 'Weekly release calendar.' },
+            { label: 'Schedule', path: '/api/v2/hybrid/schedule', desc: 'Release calendar for the next 7 days (UTC), merged from every provider.' },
             { label: 'Anime details', path: '/api/v2/hybrid/anime/one-piece-1', desc: 'Details, with missing fields filled from other providers. Takes a HiAnime id, an AniList id (21) or provider~id.' },
             { label: 'Episodes', path: '/api/v2/hybrid/anime/one-piece-1/episodes', desc: 'Episode list. Each episodeId is all that servers and sources need.' },
             { label: 'Seasons', path: '/api/v2/hybrid/anime/one-piece-1/seasons', desc: 'Franchise seasons in order.' },

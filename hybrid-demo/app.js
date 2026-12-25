@@ -249,7 +249,7 @@ const search = ([q, page], signal) =>
     : listing({ title: 'Search', path: '/browse/most-popular', link: (p) => toHash('browse', 'most-popular', p) }, signal);
 
 const schedule = async (_, signal) => {
-  const { week = [], provider } = await get('/schedule', signal);
+  const { week = [] } = await get('/schedule', signal);
   const list = h('div', { className: 'strips wide' });
   const show = (day) => {
     const { items = [] } = week.find((entry) => entry.day === day) || {};
@@ -263,7 +263,7 @@ const schedule = async (_, signal) => {
   const days = tabs(Object.fromEntries(week.map(({ day, items }) => [day, h('span', {}, h('b', {}, day), h('small', {}, `${items.length} shows`))])), start, show, 'Day');
   days.classList.add('days');
   return [h('div', { className: 'head' }, h('h1', {}, 'Schedule'),
-    provider !== 'hianime' && h('small', {}, 'Days and times are in UTC')), // hianime gives its site's own clock
+    h('small', {}, 'Days and times are in UTC')),
   week.length ? days : notice('No provider has a schedule right now.', 'Try again', render), list];
 };
 

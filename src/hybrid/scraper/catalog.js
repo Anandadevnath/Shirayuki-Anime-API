@@ -68,7 +68,15 @@ export const getCatalogPage = (category, page) => {
 const byId = new Map(ROWS.map((card) => [card.id, card]));
 export const catalogEntry = (animeKey) => byId.get(animeKey);
 
+// The only row with this title or Japanese title, if there is just one.
+const byName = new Map();
+for (const row of ROWS) {
+  for (const name of new Set([norm(row.title), norm(row.jname)])) byName.set(name, byName.has(name) ? null : row);
+}
+export const catalogEntryByName = (title) => (norm(title) && byName.get(norm(title))) || undefined;
+
 const byAnilistId = new Map(ROWS.filter((row) => row.anilistId).map((row) => [row.anilistId, row]));
+export const catalogEntryByAnilistId = (anilistId) => byAnilistId.get(anilistId);
 const nameKey = ({ title, jname, type }) => [norm(title), norm(jname), typeOf(type)].join('|');
 const byNames = new Map();
 for (const row of ROWS) byNames.set(nameKey(row), byNames.has(nameKey(row)) ? null : row); // null: two shows, so unusable

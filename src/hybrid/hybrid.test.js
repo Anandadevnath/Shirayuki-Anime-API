@@ -6,6 +6,7 @@ import { getCatalogPage, useCatalogIds } from './scraper/catalog.js';
 import { createCatalog, createResolver } from '../../scripts/hybrid-catalog.js';
 import { addStats } from '../../scripts/anilist-stats.js';
 import { isSameTitle, pickCandidates } from './scraper/match.js';
+import { mergeWeeks } from './scraper/schedule.js';
 
 test('ids round-trip and reject unknown providers and paths', () => {
   assert.deepEqual(parseAnimeId('one-piece-1'), { key: 'one-piece-1', provider: 'hianime', id: 'one-piece-1' });
@@ -132,4 +133,27 @@ test('cards of other providers get the a-z id', () => {
   const poster = `https://a/bx${row.anilistId}-abc.jpg`;
   const { results } = useCatalogIds({ results: [{ id: 'animex~x', title: 'x', poster }, { id: 'animex~y', title: 'No such show' }] });
   assert.deepEqual(results.map(({ id }) => id), [row.id, 'animex~y']);
+});
+
+test('the week merges all providers without repeating an anime', () => {
+  const item = (id, title, episode, date, weekday, airTime = '10:00') =>
+    ({ id, title, episodeNumber: `Episode ${episode}`, premiereDate: date, weekday, airTime });
+  const answer = (provider, ...items) => ({ provider, data: { week: [{ day: 'any', items }] } });
+  const week = mergeWeeks(
+    [
+      answer('hianime', item('zz-a-1', 'Zz Alpha', 5, '2026-12-25', 'Friday')),
+      answer('miruro',
+        item('miruro~999000001', 'Zz Arufa', 5, '2026-12-24', 'Thursday'), // the same episode, raw
+        item('miruro~999000001', 'Zz Arufa', 6, '2026-12-28', 'Monday'), // one more episode
+        item('miruro~999000002', 'Zz Beta', 5, '2026-12-25', 'Friday', '09:00')), // another show with that episode
+      answer('xanime', item('xanime~1-zz-beta', 'ZZ BETA!', 5, '2026-12-25', 'Friday')),
+      answer('nexus', item('nexus~q', 'Zz Beta', 1, '2026-12-26', 'Saturday')), // a remake with the same name
+    ],
+    new Map([['zz-a-1', { anilistId: 999000001 }], ['nexus~q', { anilistId: 999000003 }]]),
+  );
+  assert.deepEqual(week.map(({ day, items }) => [day, items.map(({ id, episodeNumber }) => `${id} ${episodeNumber}`)]), [
+    ['Monday', ['zz-a-1 Episode 6']],
+    ['Friday', ['miruro~999000002 Episode 5', 'zz-a-1 Episode 5']],
+    ['Saturday', ['nexus~q Episode 1']],
+  ]);
 });

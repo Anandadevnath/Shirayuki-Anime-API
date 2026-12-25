@@ -153,7 +153,7 @@ All endpoints are `GET` and allow cross-origin requests. These are the main ones
 | `/hybrid/search?q=` | Search |
 | `/hybrid/browse/:category` | Categories and rankings |
 | `/hybrid/genre/:genre` | Titles by genre |
-| `/hybrid/schedule` | Weekly release calendar |
+| `/hybrid/schedule` | Release calendar for the next 7 days (UTC), merged from every provider |
 | `/hybrid/anime/:animeId` | Details. Add `/episodes`, `/seasons`, `/characters`, `/art`, `/ids` or `/recommendations` for more |
 | `/hybrid/episode/servers?episodeId=` | Available servers |
 | `/hybrid/episode/sources?episodeId=` | Stream, subtitles and skip times |
