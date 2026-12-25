@@ -39,7 +39,7 @@ export const proxyMiruroStream = async ({ url, referer, audio, basePath }) => {
   }
 
   const contentType = upstream.headers['content-type'] || '';
-  const body = Buffer.from(upstream.data);
+  const body = upstream.data;
   if (looksLikePlaylist(url, contentType, body)) {
     const text = body.toString('utf-8');
     allowChildren(text, url);

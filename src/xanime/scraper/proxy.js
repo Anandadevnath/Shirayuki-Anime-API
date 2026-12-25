@@ -28,7 +28,7 @@ export const proxyXanimeStream = async ({ url, basePath }) => {
     });
   }
   const contentType = upstream.headers['content-type'] || '';
-  const body = Buffer.from(upstream.data);
+  const body = upstream.data;
   if (looksLikePlaylist(url, contentType, body)) {
     return {
       body: rewritePlaylist(body.toString('utf-8'), url, `${XANIME_BASE_URL}/`, basePath),

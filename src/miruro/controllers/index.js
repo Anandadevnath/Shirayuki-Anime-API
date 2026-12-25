@@ -131,7 +131,11 @@ export const miruroEpisodeSourcesController = async (c) => {
     let data = hit && Date.now() < hit.expiresAt ? hit.value : null;
     if (!data) {
       data = await getMiruroEpisodeSources({ animeId, ep, category, server });
-      if (data.streamResolved) sourcesCache.set(key, { value: data, expiresAt: Date.now() + SOURCES_CACHE_TTL_MS });
+      if (data.streamResolved) {
+        // Expired entries are dropped on every write, so keys that are never read again do not pile up.
+        for (const [k, item] of sourcesCache) if (Date.now() > item.expiresAt) sourcesCache.delete(k);
+        sourcesCache.set(key, { value: data, expiresAt: Date.now() + SOURCES_CACHE_TTL_MS });
+      }
     }
 
     const extractionTimeSec = Number(((Date.now() - startTime) / 1000).toFixed(3));

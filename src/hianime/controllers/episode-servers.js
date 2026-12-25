@@ -14,8 +14,11 @@ const getCached = (key) => {
   }
   return item.value;
 };
-const setCached = (key, value) =>
+// Expired entries are dropped on every write, so keys that are never read again do not pile up.
+const setCached = (key, value) => {
+  for (const [k, item] of episodeServersCache) if (Date.now() > item.expiresAt) episodeServersCache.delete(k);
   episodeServersCache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
+};
 
 // Clients pick a server by name or id; embed/hash are only for the sources scraper.
 const toPublic = (list) => list.map(({ name, serverId }) => ({ name, serverId }));

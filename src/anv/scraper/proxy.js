@@ -25,7 +25,7 @@ export const proxyAnvStream = async ({ url, basePath }) => {
 
   const contentType = upstream.headers['content-type'] || '';
   if (looksLikePlaylist(url, contentType, upstream.data)) {
-    const text = Buffer.from(upstream.data).toString('utf-8');
+    const text = upstream.data.toString('utf-8');
     return {
       body: rewritePlaylist(text, url, `${ANV_BASE_URL}/`, basePath),
       contentType: 'application/vnd.apple.mpegurl',
@@ -34,7 +34,7 @@ export const proxyAnvStream = async ({ url, basePath }) => {
 
   // Segments are real MPEG-TS disguised with fake extensions/content-types
   // (file.jpg → image/jpeg, file.html, file.js ...).
-  const binary = Buffer.from(upstream.data);
+  const binary = upstream.data;
   const sniffed = isTransportStream(binary)
     ? 'video/mp2t'
     : binary.subarray(0, 6).toString('utf-8') === 'WEBVTT' // <track> rejects non-text/vtt

@@ -42,8 +42,7 @@ const isAllowedHost = (urlStr) => {
 export const looksLikePlaylist = (url, contentType, body) =>
   /\.m3u8(\?|$)/i.test(url) ||
   /mpegurl/i.test(contentType || '') ||
-  /application\/x-mpegURL/i.test(contentType || '') ||
-  /^\s*#EXTM3U/.test(Buffer.from(body || ' ').subarray(0, 64).toString('utf-8'));
+  /^\s*#EXTM3U/.test(body.subarray(0, 64).toString('utf-8'));
 
 // Build a self-referencing proxy URL for a child resource of the playlist.
 const buildProxyUrl = (basePath, absoluteUrl, referer, ext = '') => {
@@ -128,7 +127,7 @@ export const proxyStream = async ({ url, referer, basePath }) => {
   }
 
   if (looksLikePlaylist(url, contentType, upstream.data)) {
-    const text = Buffer.from(upstream.data).toString('utf-8');
+    const text = upstream.data.toString('utf-8');
     // Learn child hosts (variants/segments/keys) now so later requests for
     // those resources pass the allow-check even on rotating masked domains.
     noteHostsFrom(text, url);
@@ -140,7 +139,7 @@ export const proxyStream = async ({ url, referer, basePath }) => {
     };
   }
 
-  const binary = Buffer.from(upstream.data);
+  const binary = upstream.data;
   const contentTypeOut =
     isTransportStream(binary) && !/^video\//i.test(contentType)
       ? 'video/mp2t'

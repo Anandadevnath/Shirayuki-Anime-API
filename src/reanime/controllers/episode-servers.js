@@ -14,8 +14,11 @@ const getCached = (key) => {
   return item.value;
 };
 
-const setCached = (key, value) =>
+// Expired entries are dropped on every write, so keys that are never read again do not pile up.
+const setCached = (key, value) => {
+  for (const [k, item] of cache) if (Date.now() > item.expiresAt) cache.delete(k);
   cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
+};
 
 export const reanimeEpisodeServersController = async (c) => {
   try {

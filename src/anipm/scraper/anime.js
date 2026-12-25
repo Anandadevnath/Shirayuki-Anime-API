@@ -10,22 +10,10 @@ import {
   toCard,
   toSeasons,
 } from '../../utils/anime-shape.js';
-
-const SHARED_TTL_MS = 60 * 1000;
-const shared = new Map(); // animeId -> promise
+import { shareRequests } from '../../utils/share-requests.js';
 
 // One answer holds everything of a title, so requests for it share it. A failure is not kept.
-export const fetchAnime = (animeId) => {
-  if (!shared.has(animeId)) {
-    const request = apiGet(`/series/${encodeURIComponent(animeId)}`, { routes: 'e4' });
-    shared.set(animeId, request);
-    request.then(
-      () => setTimeout(() => shared.delete(animeId), SHARED_TTL_MS).unref(),
-      () => shared.delete(animeId),
-    );
-  }
-  return shared.get(animeId);
-};
+export const fetchAnime = shareRequests((animeId) => apiGet(`/series/${encodeURIComponent(animeId)}`, { routes: 'e4' }));
 
 const relationsOf = ({ relations }) =>
   (relations || []).filter(({ routeId }) => routeId).map((m) => ({ ...mapMedia(m), relation: m.relation }));

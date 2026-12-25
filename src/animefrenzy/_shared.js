@@ -1,11 +1,9 @@
 import { axios } from '../utils/scrapper-deps.js';
 import { badRequest, notFound } from '../utils/anime-shape.js';
 import { DEFAULT_UA } from '../hianime/scraper/_shared.js';
+import { shareRequests } from '../utils/share-requests.js';
 
 export const ANIMEFRENZY_BASE_URL = 'https://animefrenzy.cc';
-
-const SHARED_TTL_MS = 60 * 1000;
-const shared = new Map(); // path -> promise
 
 const get = async (path) => {
   const res = await axios.get(`${ANIMEFRENZY_BASE_URL}${path}`, {
@@ -25,17 +23,7 @@ const get = async (path) => {
 
 // Most endpoints of a title need the same page, so requests for one path share it.
 // A failure is not kept.
-export const sharedGet = (path) => {
-  if (!shared.has(path)) {
-    const request = get(path);
-    shared.set(path, request);
-    request.then(
-      () => setTimeout(() => shared.delete(path), SHARED_TTL_MS).unref(),
-      () => shared.delete(path),
-    );
-  }
-  return shared.get(path);
-};
+export const sharedGet = shareRequests(get);
 
 // Ids are AniList ids.
 export const parseId = (animeId) => {

@@ -2,6 +2,7 @@ import { gunzipSync } from 'node:zlib';
 import { axios } from '../utils/scrapper-deps.js';
 import { notFound } from '../utils/anime-shape.js';
 import { DEFAULT_UA } from '../hianime/scraper/_shared.js';
+import { shareRequests } from '../utils/share-requests.js';
 
 export const MIRURO_BASE_URL = 'https://www.miruro.cx';
 
@@ -36,22 +37,9 @@ const apiGet = async (path) => {
   }
 };
 
-const SHARED_TTL_MS = 60 * 1000;
-const shared = new Map(); // path -> promise
-
 // Most endpoints of a title need the same upstream answer, so requests for one
 // path share it. A failure is not kept.
-export const sharedGet = (path) => {
-  if (!shared.has(path)) {
-    const request = apiGet(path);
-    shared.set(path, request);
-    request.then(
-      () => setTimeout(() => shared.delete(path), SHARED_TTL_MS).unref(),
-      () => shared.delete(path),
-    );
-  }
-  return shared.get(path);
-};
+export const sharedGet = shareRequests((path) => apiGet(path));
 
 // The stream hosts check Referer, and some also Origin, against the embedding site.
 export const mediaGet = (url, referer, options) =>

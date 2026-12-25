@@ -13,7 +13,9 @@ const getCached = (key) => {
   return item.value;
 };
 
+// Expired entries are dropped on every write, so keys that are never read again do not pile up.
 const setCached = (key, value) => {
+  for (const [k, item] of cache) if (Date.now() > item.expiresAt) cache.delete(k);
   cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
 };
 
@@ -27,14 +29,14 @@ export const wrapController = ({ cacheKey, handler }) => async (c) => {
     const cached = getCached(key);
     if (cached) {
       const extractionTimeSec = Number(((Date.now() - startTime) / 1000).toFixed(3));
-      return c.json({ success: true, data: slim(cached), extractionTimeSec });
+      return c.json({ success: true, data: cached, extractionTimeSec });
     }
 
-    const data = await handler(c);
+    const data = slim(await handler(c));
     setCached(key, data);
 
     const extractionTimeSec = Number(((Date.now() - startTime) / 1000).toFixed(3));
-    return c.json({ success: true, data: slim(data), extractionTimeSec });
+    return c.json({ success: true, data, extractionTimeSec });
   } catch (error) {
     const status = error.status || (error.response ? 502 : 500);
     const message = error instanceof Error ? error.message : String(error);

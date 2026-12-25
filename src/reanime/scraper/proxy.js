@@ -117,7 +117,7 @@ const unwrapImageSegment = (buf) => {
 
   // Already a TS stream once the image header is removed — just strip it.
   if (payload.length > 0 && payload[0] === 0x47) {
-    return Buffer.from(payload);
+    return payload;
   }
 
   const out = Buffer.allocUnsafe(payload.length);
@@ -165,7 +165,7 @@ export const proxyStream = async ({ url, referer, basePath, playlistKey, audio }
     throw err;
   }
 
-  const raw = Buffer.from(upstream.data);
+  const raw = upstream.data;
 
   if (looksLikePlaylist) {
     let text = raw.toString('utf8');

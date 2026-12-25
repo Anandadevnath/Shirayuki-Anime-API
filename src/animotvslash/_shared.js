@@ -1,11 +1,9 @@
 import { axios, load } from '../utils/scrapper-deps.js';
 import { notFound } from '../utils/anime-shape.js';
 import { DEFAULT_UA } from '../hianime/scraper/_shared.js';
+import { shareRequests } from '../utils/share-requests.js';
 
 export const ANIMOTVSLASH_BASE_URL = 'https://animotvslash.org';
-
-const SHARED_TTL_MS = 60 * 1000;
-const shared = new Map(); // path -> promise
 
 const fetchPage = async (path) => {
   const res = await axios.get(`${ANIMOTVSLASH_BASE_URL}${path}`, {
@@ -26,17 +24,7 @@ const fetchPage = async (path) => {
 
 // Pages are large and most endpoints of a title need the same one, so requests
 // for one path share it. A failure is not kept.
-export const pageGet = (path) => {
-  if (!shared.has(path)) {
-    const request = fetchPage(path);
-    shared.set(path, request);
-    request.then(
-      () => setTimeout(() => shared.delete(path), SHARED_TTL_MS).unref(),
-      () => shared.delete(path),
-    );
-  }
-  return shared.get(path);
-};
+export const pageGet = shareRequests(fetchPage);
 
 // "https://animotvslash.org/anime/bleach/" -> "bleach"; null for any other page.
 export const animeSlug = (url) => String(url || '').match(/\/anime\/([^/?#]+)\/?$/)?.[1] ?? null;
@@ -45,7 +33,7 @@ export const scoreOf = (text) => Number(String(text || '').match(/\d+(\.\d+)?/)?
 
 const count = ($item, label) => Number($item.find(`[title="${label}"]`).first().text().trim()) || null;
 
-export const episodeCounts = ($item) => ({
+const episodeCounts = ($item) => ({
   sub: count($item, 'Subbed episodes'),
   dub: count($item, 'Dubbed episodes'),
   total: count($item, 'Total episodes'),

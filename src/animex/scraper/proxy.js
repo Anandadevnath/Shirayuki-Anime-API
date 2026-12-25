@@ -1,5 +1,6 @@
 import { axios } from '../../utils/scrapper-deps.js';
 import { CDN_REFERER, DEFAULT_UA } from '../_shared.js';
+import { isTransportStream, looksLikePlaylist } from '../../hianime/scraper/proxy.js';
 
 // Static allow-list covers the player API host and the known stream CDNs:
 // nero -> aniwatchtv.site (m3u8/segments) + broforgotsave.* (subtitles),
@@ -51,11 +52,6 @@ const isAllowedHost = (urlStr) => {
   }
 };
 
-const looksLikePlaylist = (url, contentType, body) =>
-  /\.m3u8(\?|$)/i.test(url) ||
-  /mpegurl/i.test(contentType || '') ||
-  /^\s*#EXTM3U/.test(Buffer.from(body || ' ').subarray(0, 64).toString('utf-8'));
-
 // Build a self-referencing proxy URL for a child resource of the playlist.
 const buildProxyUrl = (basePath, absoluteUrl, referer, ext = '', origin = '') => {
   const path = ext ? `${basePath}/stream${ext}` : basePath;
@@ -90,13 +86,6 @@ const rewritePlaylist = (body, playlistUrl, referer, basePath, origin = '') => {
       return buildProxyUrl(basePath, abs, referer, childExt, origin);
     })
     .join('\n');
-};
-
-// Some CDN nodes serve TS segments with a fake content-type. TS sync bytes
-// (0x47) repeat every 188 bytes, so a 3-point check identifies them.
-const isTransportStream = (buf) => {
-  if (buf.length < 188 * 3) return false;
-  return buf[0] === 0x47 && buf[188] === 0x47 && buf[376] === 0x47;
 };
 
 export const proxyStream = async ({ url, referer, origin, basePath }) => {
@@ -140,7 +129,7 @@ export const proxyStream = async ({ url, referer, origin, basePath }) => {
   }
 
   if (looksLikePlaylist(url, contentType, upstream.data)) {
-    const text = Buffer.from(upstream.data).toString('utf-8');
+    const text = upstream.data.toString('utf-8');
     noteHostsFrom(text, url);
     const rewritten = rewritePlaylist(text, url, upstreamReferer, basePath, origin);
     return {
@@ -150,7 +139,7 @@ export const proxyStream = async ({ url, referer, origin, basePath }) => {
     };
   }
 
-  const binary = Buffer.from(upstream.data);
+  const binary = upstream.data;
   const contentTypeOut =
     isTransportStream(binary) && !/^video\//i.test(contentType)
       ? 'video/mp2t'

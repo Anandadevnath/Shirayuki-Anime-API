@@ -1,4 +1,4 @@
-import { proxyStream } from '../scraper/proxy.js';
+import { proxyStream } from '../../hianime/scraper/proxy.js';
 
 const PROXY_BASE_PATH = '/api/v2/anikoto/proxy';
 

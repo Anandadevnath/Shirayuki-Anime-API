@@ -15,8 +15,11 @@ const getCached = (key) => {
   }
   return item.value;
 };
-const setCached = (key, value) =>
+// Expired entries are dropped on every write, so keys that are never read again do not pile up.
+const setCached = (key, value) => {
+  for (const [k, item] of sourcesCache) if (Date.now() > item.expiresAt) sourcesCache.delete(k);
   sourcesCache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
+};
 
 // Build a dynamic source URL to the built-in player page (/play) for this episode.
 const buildPlayUrl = (c, params) => {
