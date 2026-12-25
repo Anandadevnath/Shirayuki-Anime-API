@@ -61,7 +61,9 @@ const tracksOf = ({ link, provider }) => {
   const all = provider.subtitles || [];
   const own = all.filter(({ file }) => ids.some((id) => file.includes(id)));
   const list = own.length ? own : all;
-  const preferred = list.find((t) => t.default) || list.find(({ label }) => /^english/i.test(label));
+  // Upstream's default can be another language, such as Arabic. Forced tracks only cover signs.
+  const english = list.filter(({ label }) => /^english/i.test(label) && !/forced/i.test(label));
+  const preferred = english.find((t) => t.default) || english[0] || list.find((t) => t.default);
   // The subtitle hosts want the referer of the provider's first server, whichever server plays.
   const referer = provider.servers[0].headers?.Referer || MIRURO_BASE_URL;
   return list.map((t) => ({ file: t.file, label: t.label, kind: 'captions', default: t === preferred, referer }));

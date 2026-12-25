@@ -51,7 +51,45 @@ const readPlaylist = async (url, get) => {
   return status === 200 && String(data).startsWith('#EXTM3U') ? data : null;
 };
 
-// A server can give a playlist whose segments all fail, so follow it down to the first segment.
+const PACKET = 188;
+// MPEG-1/2/4, H.264 and HEVC video, and timed metadata.
+const SILENT_STREAM_TYPES = new Set([0x01, 0x02, 0x10, 0x1b, 0x24, 0x15]);
+
+// True when the program map at the start of an MPEG-TS segment lists only video.
+// Any other data gives false, because it says nothing about the audio.
+export const isSilent = (segment) => {
+  for (let at = 0; at + PACKET <= segment.length && segment[at] === 0x47; at += PACKET) {
+    const packet = segment.subarray(at, at + PACKET);
+    if (!(packet[1] & 0x40) || !(packet[3] & 0x10)) continue; // no section starts here
+    const payload = 4 + (packet[3] & 0x20 ? packet[4] + 1 : 0);
+    const table = payload + 1 + packet[payload];
+    if (packet[table] !== 0x02) continue; // not the program map
+    const end = table + 3 + (((packet[table + 1] & 0x0f) << 8) | packet[table + 2]) - 4; // without the CRC
+    if (end > PACKET) return false;
+    const types = [];
+    let entry = table + 12 + (((packet[table + 10] & 0x0f) << 8) | packet[table + 11]);
+    while (entry + 5 <= end) {
+      types.push(packet[entry]);
+      entry += 5 + (((packet[entry + 3] & 0x0f) << 8) | packet[entry + 4]);
+    }
+    return types.length > 0 && types.every((type) => SILENT_STREAM_TYPES.has(type));
+  }
+  return false;
+};
+
+// The first bytes of a stream. Leaving the loop closes it, so the rest is not downloaded.
+const readStart = async (stream, size = 16 * 1024) => {
+  const chunks = [];
+  let length = 0;
+  for await (const chunk of stream) {
+    chunks.push(chunk);
+    length += chunk.length;
+    if (length >= size) break;
+  }
+  return Buffer.concat(chunks);
+};
+
+// A server can give a playlist whose segments all fail or have no sound, so follow it down to the first segment.
 // `get(url, options)` sends the headers that the stream host wants.
 export const isPlayable = async (url, category, get = mediaGet) => {
   try {
@@ -66,13 +104,16 @@ export const isPlayable = async (url, category, get = mediaGet) => {
     }
     const segment = playlist && firstUri(playlist);
     if (!segment) return false;
-    // The status is enough, so do not download the segment.
     const { status, data } = await get(new URL(segment, base).toString(), {
       responseType: 'stream',
       timeout: PROBE_TIMEOUT_MS,
     });
-    data.destroy();
-    return status === 200;
+    if (status !== 200) {
+      data.destroy();
+      return false;
+    }
+    // With a separate audio track, the video segments are silent on purpose.
+    return master.includes('TYPE=AUDIO') || !isSilent(await readStart(data));
   } catch {
     return false; // timeout or network error
   }
