@@ -90,19 +90,30 @@ const toArray = (v) => (Array.isArray(v) ? v : v ? [v] : []);
 // "Related" cards of an anime. They only show a planned episode total, so no sub/dub counts.
 const fetchRelations = async (numericId, slug, referer) => {
   const $ = load(await fragmentGet(`/api/watch-order/${numericId}`, referer));
-  return $('.item')
+  return parseSideCards($, $('.item'), slug);
+};
+
+const parseSideCards = ($, items, slug) =>
+  items
     .map((_, el) => {
-      const titleEl = $(el).find('a.name').first();
+      const titleEl = $(el).find('.name').first();
+      const href = titleEl.attr('href') || $(el).attr('href');
       return {
-        id: titleEl.attr('href')?.match(/\/watch\/([^/?#]+)/)?.[1] ?? null,
+        id: href?.match(/\/watch\/([^/?#]+)/)?.[1] ?? null,
         title: titleEl.text().trim() || null,
         jname: titleEl.attr('data-jp') || null,
         poster: $(el).find('.poster img').attr('src') || null,
-        type: $(el).find('.meta .dot').first().text().trim() || null,
+        type: $(el).find('.meta .dot:not(.score)').first().text().trim() || null,
       };
     })
     .get()
     .filter(({ id }) => id && id !== slug);
+
+// The sidebar's "Recommended" block; "Trending" next to it uses the same markup.
+export const getAnikotoRecommendations = async ({ animeId } = {}) => {
+  const { slug, url, $ } = await fetchWatchPage(animeId);
+  const section = $('.w-side-section').filter((_, el) => $(el).find('.head .title').first().text().trim() === 'Recommended');
+  return { source: url, id: slug, recommendations: parseSideCards($, section.find('.item'), slug) };
 };
 
 export const getAnikotoAnimeDetails = async ({ animeId } = {}) => {

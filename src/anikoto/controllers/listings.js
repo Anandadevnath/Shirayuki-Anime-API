@@ -1,10 +1,10 @@
 import { wrapController } from './_cache.js';
 import { getAnikotoHomePage } from '../scraper/home.js';
 import { getAnikotoBrowse, getAnikotoGenre, getAnikotoSearch, getAnikotoSearchSuggestion } from '../scraper/search.js';
-import { getAnikotoAnimeDetails, getAnikotoArtists, getAnikotoEpisodes } from '../scraper/anime.js';
+import { getAnikotoAnimeDetails, getAnikotoArtists, getAnikotoEpisodes, getAnikotoRecommendations } from '../scraper/anime.js';
 import { getAnikotoSchedule } from '../scraper/schedule.js';
 import { getAnikotoSeasons } from '../scraper/seasons.js';
-import { getAnikotoArt, getAnikotoCharacters } from '../scraper/characters.js';
+import { getAnikotoArt, getAnikotoCharacters, getAnikotoIds } from '../scraper/characters.js';
 
 export const anikotoHomeController = wrapController({
   cacheKey: () => 'home',
@@ -64,4 +64,14 @@ export const anikotoArtistsController = wrapController({
 export const anikotoArtController = wrapController({
   cacheKey: (c) => `art:${c.req.param('animeId')}:${c.req.query('charLimit') || ''}`,
   handler: (c) => getAnikotoArt({ animeId: c.req.param('animeId'), charactersLimit: c.req.query('charLimit') }),
+});
+
+export const anikotoIdsController = wrapController({
+  cacheKey: (c) => `ids:${c.req.param('animeId')}`,
+  handler: (c) => getAnikotoIds({ animeId: c.req.param('animeId') }),
+});
+
+export const anikotoRecommendationsController = wrapController({
+  cacheKey: (c) => `recommendations:${c.req.param('animeId')}`,
+  handler: (c) => getAnikotoRecommendations({ animeId: c.req.param('animeId') }),
 });

@@ -14,6 +14,8 @@ import {
   getReanimeArtists,
   getReanimeArt,
   getReanimeSeasons,
+  getReanimeIds,
+  getReanimeRecommendations,
 } from '../scraper/anime.js';
 
 export const reanimeHomeController = wrapController({
@@ -91,4 +93,14 @@ export const reanimeArtController = wrapController({
 export const reanimeSeasonsController = wrapController({
   cacheKey: (c) => `seasons:${c.req.param('animeId')}`,
   handler: (c) => getReanimeSeasons({ animeId: c.req.param('animeId') }),
+});
+
+export const reanimeIdsController = wrapController({
+  cacheKey: (c) => `ids:${c.req.param('animeId')}`,
+  handler: (c) => getReanimeIds({ animeId: c.req.param('animeId') }),
+});
+
+export const reanimeRecommendationsController = wrapController({
+  cacheKey: (c) => `recommendations:${c.req.param('animeId')}`,
+  handler: (c) => getReanimeRecommendations({ animeId: c.req.param('animeId') }),
 });

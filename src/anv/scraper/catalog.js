@@ -1,6 +1,8 @@
 import { catalog, mapMedia, httpError } from '../_shared.js';
+import { getAnikotoRecommendations } from '../../anikoto/scraper/anime.js';
 import { getAnikotoSeasons } from '../../anikoto/scraper/seasons.js';
 import { fetchCast } from '../../utils/anilist.js';
+import { getExternalIds } from '../../utils/external-ids.js';
 import {
   buildWeek,
   genreName,
@@ -237,3 +239,12 @@ export const getAnvArt = async ({ animeId, charactersLimit = 24 }) => {
   const cast = await fetchCast({ idMal: malId }, charactersLimit).catch(() => ({ total: 0, characters: [] }));
   return { anime: { id, title }, artists, characters: cast.characters, charactersTotal: cast.total, company };
 };
+
+export const getAnvIds = async ({ animeId }) => {
+  const { id, malId } = await getAnvAnime(animeId);
+  return { id, ...(await getExternalIds({ malId })) };
+};
+
+// anv's own recommendations are random titles, so use anikoto's (same ids).
+export const getAnvRecommendations = async ({ animeId }) =>
+  getAnikotoRecommendations({ animeId: (await getAnvAnime(animeId)).id });

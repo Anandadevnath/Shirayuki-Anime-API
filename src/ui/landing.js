@@ -68,6 +68,8 @@ export const API_CATALOG = {
             { label: 'Episodes', path: '/api/v2/hianime/anime/one-piece-1/episodes', desc: 'Full episode list with episode ids, plus titles where upstream has them.' },
             { label: 'Seasons', path: '/api/v2/hianime/anime/one-piece-1/seasons', desc: 'Franchise seasons derived from search: base-title, season markers, stable ordering.' },
             { label: 'Art (watching)', path: '/api/v2/hianime/anime/one-piece-1/art', desc: 'Bundle for the anime being watched: studios & producers, characters with voice actors, lead company.' },
+            { label: 'External IDs', path: '/api/v2/hianime/anime/one-piece-1/ids', desc: 'MAL, AniList, Kitsu, TMDB & IMDb ids.' },
+            { label: 'Recommendations', path: '/api/v2/hianime/anime/one-piece-1/recommendations', desc: 'Similar anime.' },
             { label: 'Schedule', path: '/api/v2/hianime/schedule', desc: 'Weekly release calendar: weekday-premiere buckets, upcoming premieres (date-sorted) and currently airing.' },
           ],
         },
@@ -118,6 +120,8 @@ export const API_CATALOG = {
             { label: 'Characters', path: '/api/v2/anikoto/anime/naruto-eybxz/characters?limit=24', desc: 'Characters with voice actors, from AniList.' },
             { label: 'Artists', path: '/api/v2/anikoto/anime/naruto-eybxz/artists', desc: 'Studios & producers.' },
             { label: 'Art', path: '/api/v2/anikoto/anime/naruto-eybxz/art', desc: 'Studios/producers, characters with voice actors & lead company.' },
+            { label: 'External IDs', path: '/api/v2/anikoto/anime/naruto-eybxz/ids', desc: 'MAL, AniList, Kitsu, TMDB & IMDb ids.' },
+            { label: 'Recommendations', path: '/api/v2/anikoto/anime/naruto-eybxz/recommendations', desc: 'Similar anime.' },
           ],
         },
         {
@@ -166,6 +170,8 @@ export const API_CATALOG = {
             { label: 'Characters', path: '/api/v2/animex/anime/naruto-20/characters?limit=24', desc: 'Characters with voice actors, from AniList.' },
             { label: 'Artists', path: '/api/v2/animex/anime/naruto-20/artists', desc: 'Studios & producers.' },
             { label: 'Art', path: '/api/v2/animex/anime/naruto-20/art', desc: 'Studios/producers, characters with voice actors & lead company.' },
+            { label: 'External IDs', path: '/api/v2/animex/anime/naruto-20/ids', desc: 'MAL, AniList, Kitsu, TMDB & IMDb ids.' },
+            { label: 'Recommendations', path: '/api/v2/animex/anime/naruto-20/recommendations', desc: 'Similar anime.' },
           ],
         },
         {
@@ -214,6 +220,8 @@ export const API_CATALOG = {
             { label: 'Characters', path: '/api/v2/reanime/anime/naruto-bjfend/characters?limit=24', desc: 'Characters with voice actors, from AniList.' },
             { label: 'Artists', path: '/api/v2/reanime/anime/naruto-bjfend/artists', desc: 'Studios & producers.' },
             { label: 'Art', path: '/api/v2/reanime/anime/naruto-bjfend/art', desc: 'Studios/producers, characters with voice actors & lead company.' },
+            { label: 'External IDs', path: '/api/v2/reanime/anime/naruto-bjfend/ids', desc: 'MAL, AniList, Kitsu, TMDB & IMDb ids.' },
+            { label: 'Recommendations', path: '/api/v2/reanime/anime/naruto-bjfend/recommendations', desc: 'Similar anime.' },
           ],
         },
         {
@@ -263,6 +271,8 @@ export const API_CATALOG = {
             { label: 'Characters', path: '/api/v2/anv/anime/naruto-eybxz/characters?limit=24', desc: 'Characters with voice actors, from AniList.' },
             { label: 'Artists', path: '/api/v2/anv/anime/naruto-eybxz/artists', desc: 'Studios & producers.' },
             { label: 'Art', path: '/api/v2/anv/anime/naruto-eybxz/art', desc: 'Studios/producers, characters with voice actors & lead company.' },
+            { label: 'External IDs', path: '/api/v2/anv/anime/naruto-eybxz/ids', desc: 'MAL, AniList, Kitsu, TMDB & IMDb ids.' },
+            { label: 'Recommendations', path: '/api/v2/anv/anime/naruto-eybxz/recommendations', desc: 'Similar anime.' },
           ],
         },
         {

@@ -53,3 +53,23 @@ export const fetchCast = async (ids, limit) => {
   // AniList's own total is only an estimate, so give one only when the whole cast was read.
   return { total: hasNextPage ? null : characters.length, characters: characters.slice(0, wanted) };
 };
+
+const RECOMMENDATIONS_QUERY = `query ($idMal: Int) {
+  Media(idMal: $idMal, type: ANIME) {
+    recommendations(sort: RATING_DESC, perPage: ${PAGE_SIZE}) {
+      nodes { rating mediaRecommendation { type format title { english romaji } } }
+    }
+  }
+}`;
+
+// Titles that AniList users recommend for an anime, best rated first.
+export const fetchRecommendedTitles = async (idMal) => {
+  const { data } = await axios.post(
+    ANILIST_URL,
+    { query: RECOMMENDATIONS_QUERY, variables: { idMal } },
+    { proxy: false, timeout: 15000, validateStatus: (status) => status === 200 || status === 404 },
+  );
+  return (data?.data?.Media?.recommendations?.nodes || [])
+    .filter(({ rating, mediaRecommendation: media }) => rating > 0 && media?.type === 'ANIME')
+    .map(({ mediaRecommendation: { format, title } }) => ({ title: title.english || title.romaji, jname: title.romaji, type: format }));
+};

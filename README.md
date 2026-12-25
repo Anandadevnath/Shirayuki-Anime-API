@@ -109,6 +109,8 @@ Base URL: `http://localhost:4000/api/v2`
 | `/hianime/anime/:animeId/characters?limit=` | Characters |
 | `/hianime/anime/:animeId/artists` | Staff |
 | `/hianime/anime/:animeId/art` | Studios/producers, characters with voice actors, lead company |
+| `/hianime/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
+| `/hianime/anime/:animeId/recommendations` | Similar anime |
 | `/hianime/episode/servers?animeEpisodeId=&ep=1` | Sub/dub servers for an episode (`HD-1`, `HD-2`, …) |
 | `/hianime/episode/sources?animeEpisodeId=&ep=1&server=HD-1&category=sub` | m3u8 + subtitle tracks + intro/outro. `server` optional — resolvers are tried in order |
 | `/hianime/proxy?url=&ref=` | HLS playlist proxy (rewrites master → `stream.m3u8`) |
@@ -133,6 +135,8 @@ The `id` of every anime is its slug-id (`one-piece-1`), ready to pass as `:anime
 | `/anikoto/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
 | `/anikoto/anime/:animeId/artists` | Studios and producers |
 | `/anikoto/anime/:animeId/art?charLimit=24` | Studios/producers, characters with voice actors, lead company |
+| `/anikoto/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
+| `/anikoto/anime/:animeId/recommendations` | Similar anime |
 | `/anikoto/episode/servers?animeId=&ep=1` | Servers (`HD-1`, `Vidstream-1`, `Vidstream-2`) |
 | `/anikoto/episode/sources?animeId=&ep=1&server=Vidstream-1&category=sub` | m3u8 + subtitles |
 | `/anikoto/proxy?url=&ref=` | HLS playlist proxy |
@@ -157,6 +161,8 @@ The `id` of every anime is its slug (`naruto-eybxz`), ready to pass as `:animeId
 | `/animex/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
 | `/animex/anime/:animeId/artists` | Studios |
 | `/animex/anime/:animeId/art?charLimit=24` | Studios, characters with voice actors, lead company |
+| `/animex/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
+| `/animex/anime/:animeId/recommendations` | Similar anime |
 | `/animex/episode/servers?animeId=&ep=1` | Providers (`Nero`, `Yuki`, `Zuna`, …) |
 | `/animex/episode/sources?animeId=&ep=1&server=nero&category=sub` | m3u8 + subtitles + intro/outro chapters |
 | `/animex/proxy?url=&ref=` | HLS playlist proxy |
@@ -179,6 +185,8 @@ The `id` of every anime is its slug (`naruto-eybxz`), ready to pass as `:animeId
 | `/reanime/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
 | `/reanime/anime/:animeId/artists` | Studios and producers |
 | `/reanime/anime/:animeId/art?charLimit=24` | Studios and producers, characters with voice actors, lead company |
+| `/reanime/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
+| `/reanime/anime/:animeId/recommendations` | Similar anime |
 | `/reanime/episode/servers?animeId=&ep=1` | flixcloud servers (`HD-1`, `HD-2`) |
 | `/reanime/episode/sources?animeId=&ep=1` | Server-resolved m3u8 (streams are decrypted server-side; response is hianime-shaped) |
 | `/reanime/proxy?url=&key=` | HLS proxy (decrypts and rewrites playlists and segments) |
@@ -201,6 +209,8 @@ The `id` of every anime is its slug (`naruto-eybxz`), ready to pass as `:animeId
 | `/anv/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
 | `/anv/anime/:animeId/artists` | Studios |
 | `/anv/anime/:animeId/art?charLimit=24` | Studios, characters with voice actors, lead company |
+| `/anv/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
+| `/anv/anime/:animeId/recommendations` | Similar anime |
 | `/anv/episode/servers?animeId=&ep=1` | Sub/dub server lists (`Orange`, `Pear`, `Banana`) |
 | `/anv/episode/sources?animeId=&ep=1&server=&category=sub` | m3u8 + subtitles + AniSkip intro/outro. The first call bootstraps a session cookie via the stealth browser (~4s) |
 | `/anv/proxy?url=` | Cookie-carrying HLS proxy for `anv.to/stream/*` |

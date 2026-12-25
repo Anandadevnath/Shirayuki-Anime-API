@@ -1,12 +1,20 @@
 import { load } from '../../utils/scrapper-deps.js';
 import { fetchCast } from '../../utils/anilist.js';
+import { getExternalIds } from '../../utils/external-ids.js';
 import { fetchEpisodeListHtml, fetchWatchPage, parseArtists, readNumericId } from './anime.js';
 
 // anikoto lists no characters, but its episode list carries the MAL id that AniList can look up.
-const castOfPage = async ({ url, $ }, limit) => {
+const malIdOfPage = async ({ url, $ }) => {
   const numericId = readNumericId($);
   const list = load(numericId ? await fetchEpisodeListHtml(numericId, url) : '');
-  return fetchCast({ idMal: Number(list('a[data-mal]').first().attr('data-mal')) || null }, limit);
+  return Number(list('a[data-mal]').first().attr('data-mal')) || null;
+};
+
+const castOfPage = async (page, limit) => fetchCast({ idMal: await malIdOfPage(page) }, limit);
+
+export const getAnikotoIds = async ({ animeId } = {}) => {
+  const page = await fetchWatchPage(animeId);
+  return { id: page.slug, ...(await getExternalIds({ malId: await malIdOfPage(page) })) };
 };
 
 export const getAnikotoCharacters = async ({ animeId, limit } = {}) => {

@@ -11,6 +11,8 @@ import {
   reanimeCharactersController,
   reanimeArtistsController,
   reanimeArtController,
+  reanimeIdsController,
+  reanimeRecommendationsController,
   reanimeSeasonsController,
 } from '../controllers/listings.js';
 
@@ -27,4 +29,6 @@ router.get('/anime/:animeId/seasons', reanimeSeasonsController);
 router.get('/anime/:animeId/characters', reanimeCharactersController);
 router.get('/anime/:animeId/artists', reanimeArtistsController);
 router.get('/anime/:animeId/art', reanimeArtController);
+router.get('/anime/:animeId/ids', reanimeIdsController);
+router.get('/anime/:animeId/recommendations', reanimeRecommendationsController);
 export default router;

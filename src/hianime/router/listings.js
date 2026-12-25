@@ -12,6 +12,8 @@ import {
   hianimeCharactersController,
   hianimeArtistsController,
   hianimeArtController,
+  hianimeIdsController,
+  hianimeRecommendationsController,
 } from '../controllers/listings.js';
 
 const router = new Hono();
@@ -27,4 +29,6 @@ router.get('/anime/:animeId/seasons', hianimeSeasonsController);
 router.get('/anime/:animeId/characters', hianimeCharactersController);
 router.get('/anime/:animeId/artists', hianimeArtistsController);
 router.get('/anime/:animeId/art', hianimeArtController);
+router.get('/anime/:animeId/ids', hianimeIdsController);
+router.get('/anime/:animeId/recommendations', hianimeRecommendationsController);
 export default router;

@@ -26,7 +26,7 @@ import { extractFlwItems } from './cards.js';
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Tidy: lowercase, collapse non-alphanumerics to single spaces.
-const tidy = (v) =>
+export const tidy = (v) =>
   String(v || '')
     .toLowerCase()
     .replace(/[^0-9a-z]+/g, ' ')

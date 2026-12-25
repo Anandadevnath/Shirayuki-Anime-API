@@ -10,6 +10,7 @@ import {
 } from '../_shared.js';
 import { axios } from '../../utils/scrapper-deps.js';
 import { fetchCast } from '../../utils/anilist.js';
+import { getExternalIds } from '../../utils/external-ids.js';
 import {
   airedLabel,
   badRequest,
@@ -127,11 +128,12 @@ const LINKED_FIELDS = `{
 const ANIME_QUERY = `
 query AnimeNode($id: String, $anilistId: Int) {
   anime(id: $id, anilistId: $anilistId) {
-    id anilistId titleRomaji titleEnglish synonyms coverImage description format status
+    id anilistId malId titleRomaji titleEnglish synonyms coverImage description format status
     genres studios season seasonYear duration averageScore subCount dubCount
     startDateYear startDateMonth startDateDay endDateYear endDateMonth endDateDay
     relations ${LINKED_FIELDS}
     seasons ${LINKED_FIELDS}
+    recommendations ${LINKED_FIELDS}
   }
 }`;
 
@@ -146,6 +148,8 @@ const fetchAnimeNode = async (animeId) => {
   if (!node) throw notFound(`Anime not found (${clean})`);
   return node;
 };
+
+const linkedCards = (list) => (list || []).filter((r) => r.anilistId).map((r) => toCard(mapCatalogItem(r)));
 
 const studiosOf = (node) => (node.studios || []).filter(Boolean);
 
@@ -170,7 +174,7 @@ export const getAnimexAnimeDetails = async ({ animeId } = {}) => {
     aired: airedLabel(card.startDate, { year: node.endDateYear, month: node.endDateMonth, day: node.endDateDay }),
     status: statusLabel(node.status),
     duration: node.duration ? `${node.duration}m` : null,
-    relations: (node.relations || []).filter((r) => r.anilistId).map((r) => toCard(mapCatalogItem(r))),
+    relations: linkedCards(node.relations),
   };
 };
 
@@ -209,4 +213,14 @@ export const getAnimexArt = async ({ animeId, charactersLimit = 24 } = {}) => {
   const { artists, company } = toArtists(studiosOf(node));
   const cast = await fetchCast({ id: node.anilistId }, charactersLimit).catch(() => ({ total: 0, characters: [] }));
   return { anime: { id, title }, artists, characters: cast.characters, charactersTotal: cast.total, company };
+};
+
+export const getAnimexIds = async ({ animeId } = {}) => {
+  const node = await fetchAnimeNode(animeId);
+  return { id: mapCatalogItem(node).id, ...(await getExternalIds(node)) };
+};
+
+export const getAnimexRecommendations = async ({ animeId } = {}) => {
+  const node = await fetchAnimeNode(animeId);
+  return { id: mapCatalogItem(node).id, recommendations: linkedCards(node.recommendations) };
 };

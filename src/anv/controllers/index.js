@@ -8,6 +8,8 @@ import {
   getAnvEpisodes,
   getAnvGenre,
   getAnvHome,
+  getAnvIds,
+  getAnvRecommendations,
   getAnvSchedule,
   getAnvSearch,
   getAnvSearchSuggestion,
@@ -72,6 +74,8 @@ export const anvSeasonsController = animeController('seasons', getAnvSeasons);
 export const anvCharactersController = animeController('characters', getAnvCharacters);
 export const anvArtistsController = animeController('artists', getAnvArtists);
 export const anvArtController = animeController('art', getAnvArt);
+export const anvIdsController = animeController('ids', getAnvIds);
+export const anvRecommendationsController = animeController('recommendations', getAnvRecommendations);
 
 export const anvEpisodeServersController = wrapController({
   cacheKey: (c) => `servers:${c.req.query('animeId') || c.req.query('animeEpisodeId')}:${c.req.query('ep')}`,

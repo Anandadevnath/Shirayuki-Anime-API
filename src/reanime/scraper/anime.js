@@ -1,5 +1,6 @@
 import { apiGet, mapAnimeCard, normalizeAnimeId } from '../_shared.js';
 import { fetchCast } from '../../utils/anilist.js';
+import { getExternalIds } from '../../utils/external-ids.js';
 import {
   airedLabel,
   plainText,
@@ -144,4 +145,17 @@ export const getReanimeSeasons = async ({ animeId } = {}) => {
     date: entry.season_year ? entry.season_year * 4 + Math.max(0, SEASONS.indexOf(entry.season)) : null,
   }));
   return { seasons: toSeasons(entries, raw.anime_id) };
+};
+
+export const getReanimeIds = async ({ animeId } = {}) => {
+  const { details } = await fetchReanimeAnime(animeId);
+  return { id: details.animeId, ...(await getExternalIds(details)) };
+};
+
+export const getReanimeRecommendations = async ({ animeId } = {}) => {
+  const { details } = await fetchReanimeAnime(animeId);
+  const data = await apiGet(`/anime/${encodeURIComponent(details.animeId)}/recommendations`);
+  // These cards name their id `id` instead of `anime_id`.
+  const cards = (data?.recommendations || []).map((r) => toCard(mapAnimeCard({ ...r, anime_id: r.id })));
+  return { id: details.animeId, recommendations: cards.filter(({ id }) => id) };
 };
