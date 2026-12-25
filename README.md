@@ -27,7 +27,7 @@ ships with the project at `/`.
 | **anilight** | `anilight.live` | JSON API, schedule, rankings, streaming (MegaPlay resolver) |
 | **animotvslash** | `animotvslash.org` | HTML listings, search, view charts, streaming (MegaPlay resolver) |
 | **animefrenzy** | `animefrenzy.cc` | Home, search, details, streaming (flixcloud resolver) |
-| **anipm** | `anipm.pk` | JSON API listings, schedule, view charts, rankings; streams only as a link to its own player |
+| **anipm** | `anipm.pk` | JSON API listings, schedule, view charts, rankings; streaming through MegaPlay |
 | **nexus** | `anime.nexus` | JSON API listings, weekly schedule, view charts; streams only as a link to its watch page |
 | **xanime** | `xanime.me` | HTML listings, schedule, streaming with subtitles |
 
@@ -340,7 +340,7 @@ Anime ids are AniList ids (`20`). The site has no catalog, genre, schedule or re
 
 ### anipm
 
-The site blocks servers from reading its playlists, so `/episode/sources` gives a link to anipm's own player (`type: "embed"`, `browserOnly: true`) and no m3u8. Open the link in a browser tab; it does not load in an iframe. Ids look like `naruto-958`; titles that are not out yet have none. Lists have 30 titles per page.
+The site blocks servers from reading its own playlists, so streams come from MegaPlay, found by AniList id. `server=anipm` (also the fallback) gives a link to anipm's own player (`type: "embed"`, `browserOnly: true`), which only opens in a browser tab, not in an iframe. Ids look like `naruto-958`; titles that are not out yet have none. Lists have 30 titles per page.
 
 | Endpoint | Description |
 |----------|-------------|
@@ -357,9 +357,10 @@ The site blocks servers from reading its playlists, so `/episode/sources` gives 
 | `/anipm/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
 | `/anipm/anime/:animeId/art?charLimit=24` | Studios/producers, characters with voice actors, lead company |
 | `/anipm/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
-| `/anipm/episode/servers?animeId=&ep=1` | Whether the episode has a sub and a dub |
-| `/anipm/episode/sources?animeId=&ep=1&category=sub` | Link to anipm's player + intro/outro |
-| `/anipm/play?animeId=&ep=1` | Player page with a button that opens anipm's player |
+| `/anipm/episode/servers?animeId=&ep=1` | Sub/dub server lists |
+| `/anipm/episode/sources?animeId=&ep=1&server=&category=sub` | m3u8 + subtitles + intro/outro |
+| `/anipm/proxy?url=&ref=` | HLS proxy |
+| `/anipm/play?animeId=&ep=1` | Built-in player page |
 
 ### nexus
 

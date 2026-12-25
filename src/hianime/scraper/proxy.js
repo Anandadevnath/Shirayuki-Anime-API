@@ -8,6 +8,7 @@ const ALLOWED_HOST_SUFFIXES = [
   'broforgotsave.online',
   'eclipseharbor.space',
   'dramahot.top',
+  'mysubsplay.com', // subtitles
 ];
 
 // Besides throttling, we also learn and accept the CDN host of every child

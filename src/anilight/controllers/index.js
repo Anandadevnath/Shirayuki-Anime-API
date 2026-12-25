@@ -97,17 +97,21 @@ const EMBED_REFERER = 'https://megaplay.buzz/';
 const withProxiedSources = (c, data, params) => {
   const origin = getRequestOrigin(c);
   if (!data.link) return { ...data, sources: [] };
+  const proxied = (url, name) =>
+    `${origin}${PROXY_BASE_PATH}/${name}?url=${encodeURIComponent(url)}&ref=${encodeURIComponent(EMBED_REFERER)}`;
   const play = new URLSearchParams({ animeId: params.animeId, ep: String(params.ep), category: data.category });
   if (data.server) play.set('server', data.server);
   return {
     ...data,
+    // The subtitle host answers 403 without the referer.
+    tracks: data.tracks.map((track) => ({ ...track, file: proxied(track.file, 'subtitles.vtt') })),
     sources: [
       {
         url: data.link,
         type: 'm3u8',
         quality: 'auto',
         proxyM3u8: `${origin}${API_BASE}/play?${play.toString()}`,
-        embeddedUrl: `${origin}${PROXY_BASE_PATH}/stream.m3u8?url=${encodeURIComponent(data.link)}&ref=${encodeURIComponent(EMBED_REFERER)}`,
+        embeddedUrl: proxied(data.link, 'stream.m3u8'),
       },
     ],
   };
