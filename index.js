@@ -112,7 +112,6 @@ app.route("/api/v2/xanime", xanimeRouter);
 app.route("/api/v2/anipm/play", createPlayPage("/api/v2/anipm/episode/sources"));
 app.route("/api/v2/anipm", anipmRouter);
 
-// nexus gives a link to its watch page, not a playlist (see AGENTS.md).
 app.route("/api/v2/nexus/play", createPlayPage("/api/v2/nexus/episode/sources"));
 app.route("/api/v2/nexus", nexusRouter);
 

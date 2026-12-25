@@ -1,9 +1,9 @@
 import { NEXUS_BASE_URL } from '../_shared.js';
-import { fetchEpisodePage } from './anime.js';
+import { fetchAnime, fetchEpisodePage } from './anime.js';
 import { notFound } from '../../utils/anime-shape.js';
-import { parseEpisode } from '../../utils/embed-sources.js';
+import { megaplayServer, parseEpisode, resolveEmbedSources } from '../../utils/embed-sources.js';
 
-const SERVER = 'Nexus';
+const OWN_SERVER = 'Nexus';
 
 const findEpisode = async (animeId, episode) => {
   // Gaps in the numbering can move an episode to a page next to the expected one.
@@ -20,39 +20,46 @@ const hasAudio = ({ video_meta: meta }, category) => {
   return category === 'dub' ? languages.includes('eng') : languages.some((language) => language !== 'eng');
 };
 
+// The site's own player sits behind a bot check, so megaplay is the server that streams.
+const readServers = async (animeId, episode) => {
+  const [entry, anime] = await Promise.all([findEpisode(animeId, episode), fetchAnime(animeId)]);
+  const pool = (category) => {
+    if (!hasAudio(entry, category)) return [];
+    const own = { name: OWN_SERVER, serverId: OWN_SERVER.toLowerCase(), category };
+    return anime.anilist_id ? [megaplayServer(anime.anilist_id, episode, category), own] : [own];
+  };
+  return { entry, servers: { sub: pool('sub'), dub: pool('dub') } };
+};
+
 // Same shape as hianime /episode/servers: { sub: [...], dub: [...] }.
 export const getNexusEpisodeServers = async ({ animeId, ep }) => {
   const episode = parseEpisode(ep);
-  const entry = await findEpisode(animeId, episode);
-  const pool = (category) =>
-    hasAudio(entry, category) ? [{ name: SERVER, serverId: SERVER.toLowerCase(), category }] : [];
-  return { episodeId: String(episode), episode, servers: { sub: pool('sub'), dub: pool('dub') } };
+  const { servers } = await readServers(animeId, episode);
+  return { episodeId: String(episode), episode, servers };
 };
 
-// Same keys/order as the hianime episode-sources response, but the source is the site's watch page:
-// its player sits behind a bot check, so there is no playlist to give.
-export const getNexusEpisodeSources = async ({ animeId, ep, category = 'sub', origin = '' }) => {
+// Same keys/order as the hianime episode-sources response. Without `link` the only source is `embed`,
+// the episode's watch page.
+export const getNexusEpisodeSources = async ({ animeId, ep, category = 'sub', server }) => {
   const episode = parseEpisode(ep);
-  const entry = await findEpisode(animeId, episode);
-  const available = hasAudio(entry, category);
-  const watchUrl = `${NEXUS_BASE_URL}/watch/${entry.id}/${entry.slug}`;
-  const play = new URLSearchParams({ animeId, ep: String(episode), category });
+  const { entry, servers } = await readServers(animeId, episode);
+  const wantsOwn = String(server || '').toLowerCase() === OWN_SERVER.toLowerCase();
+  if (!wantsOwn || !servers[category].length) {
+    const streams = { [category]: servers[category].filter(({ embed }) => embed) };
+    const data = await resolveEmbedSources({ source: NEXUS_BASE_URL, episode, servers: streams, category });
+    if (data.streamResolved || !servers[category].length) return data;
+  }
   return {
     source: NEXUS_BASE_URL,
     episodeId: String(episode),
     category,
-    server: available ? SERVER : null,
-    embed: available ? watchUrl : null,
+    server: OWN_SERVER,
+    embed: `${NEXUS_BASE_URL}/watch/${entry.id}/${entry.slug}`,
     streamResolved: false,
-    note: available
-      ? 'anime.nexus only plays on its own site. Open the provider embed to watch and pick the audio there.'
-      : `No ${category} audio for this episode`,
+    note: 'This server only plays on anime.nexus. Open the provider embed to watch and pick the audio there.',
     link: null,
     tracks: [],
     intro: null,
     outro: null,
-    sources: available
-      ? [{ url: watchUrl, type: 'embed', quality: 'auto', browserOnly: true, proxyM3u8: `${origin}/api/v2/nexus/play?${play}`, embeddedUrl: watchUrl }]
-      : [],
   };
 };

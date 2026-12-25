@@ -4,6 +4,7 @@ import { isMediaUrl, mediaGet } from './proxy.js';
 import { DEFAULT_UA } from '../../hianime/scraper/_shared.js';
 import { isPlayable } from '../../anikage/scraper/episode-sources.js';
 import { badRequest, notFound } from '../../utils/anime-shape.js';
+import { megaplayServer, resolveEmbedSources } from '../../utils/embed-sources.js';
 
 const LIST_PAGE_SIZE = 50;
 
@@ -69,6 +70,13 @@ const readServers = async (animeId, episode) => {
       outro: toSkip(source.jump?.outro),
     });
   }
+  // megaplay has subtitle files for episodes whose own servers have none. It knows no specials like 17.5.
+  const anilistId = Number(find('al_id').map(resolve)[0]?.al_id) || null;
+  if (anilistId && Number.isInteger(episode)) {
+    for (const [category, pool] of Object.entries(servers)) {
+      if (pool.length) pool.push(megaplayServer(anilistId, episode, category));
+    }
+  }
   return servers;
 };
 
@@ -85,13 +93,31 @@ export const getXanimeEpisodeSources = async ({ animeId, ep, category = 'sub', s
   const episode = parseEpisode(ep);
   const pool = (await readServers(animeId, episode))[category];
   const wanted = String(server || '').toLowerCase();
-  const picked = pool.filter(({ serverId }) => serverId === wanted);
+  const picked = pool.find(({ serverId }) => serverId === wanted);
+  const megaplay = () =>
+    resolveEmbedSources({
+      source: XANIME_BASE_URL,
+      episode,
+      servers: { [category]: pool.filter(({ embed }) => embed) },
+      category,
+    });
+  if (picked?.embed) {
+    const data = await megaplay();
+    if (data.streamResolved) return data;
+  }
+
+  // Without a wanted server, one with subtitles goes first.
+  const own = pool.filter(({ link }) => link).sort((a, b) => Boolean(b.tracks.length) - Boolean(a.tracks.length));
   let used = null;
-  for (const candidate of picked.length ? picked : pool) {
+  for (const candidate of picked?.link ? [picked] : own) {
     if (await isPlayable(candidate.link, category, mediaGet)) {
       used = candidate;
       break;
     }
+  }
+  if (!picked && !used?.tracks.length) {
+    const data = await megaplay();
+    if (data.streamResolved && (data.tracks.length || !used)) return data;
   }
   return {
     source: XANIME_BASE_URL,

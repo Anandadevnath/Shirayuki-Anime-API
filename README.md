@@ -28,7 +28,7 @@ ships with the project at `/`.
 | **animotvslash** | `animotvslash.org` | HTML listings, search, view charts, streaming (MegaPlay resolver) |
 | **animefrenzy** | `animefrenzy.cc` | Home, search, details, streaming (flixcloud resolver) |
 | **anipm** | `anipm.pk` | JSON API listings, schedule, view charts, rankings; streaming through MegaPlay |
-| **nexus** | `anime.nexus` | JSON API listings, weekly schedule, view charts; streams only as a link to its watch page |
+| **nexus** | `anime.nexus` | JSON API listings, weekly schedule, view charts; streaming through MegaPlay |
 | **xanime** | `xanime.me` | HTML listings, schedule, streaming with subtitles |
 
 A separate module, **Scrapling**, is a generic fetch/parse bridge to a Python
@@ -364,7 +364,7 @@ The site blocks servers from reading its own playlists, so streams come from Meg
 
 ### nexus
 
-The player sits behind a bot check, so `/episode/sources` gives a link to the episode on anime.nexus (`type: "embed"`, `browserOnly: true`) and no m3u8. Ids are UUIDs. Lists have 48 titles per page, `most-popular` 24 (the site stops it at about 500 titles).
+The site's own player sits behind a bot check, so streams come from MegaPlay, found by AniList id. `server=nexus` (also the fallback) gives a link to the episode on anime.nexus (`type: "embed"`, `browserOnly: true`). Ids are UUIDs. Lists have 48 titles per page, `most-popular` 24 (the site stops it at about 500 titles).
 
 | Endpoint | Description |
 |----------|-------------|
@@ -381,9 +381,10 @@ The player sits behind a bot check, so `/episode/sources` gives a link to the ep
 | `/nexus/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
 | `/nexus/anime/:animeId/art?charLimit=24` | Studios/producers, characters with voice actors, lead company |
 | `/nexus/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
-| `/nexus/episode/servers?animeId=&ep=1` | Whether the episode has Japanese (`sub`) and English (`dub`) audio |
-| `/nexus/episode/sources?animeId=&ep=1&category=sub` | Link to the episode on anime.nexus |
-| `/nexus/play?animeId=&ep=1` | Player page with a button that opens anime.nexus |
+| `/nexus/episode/servers?animeId=&ep=1` | Sub/dub server lists |
+| `/nexus/episode/sources?animeId=&ep=1&server=&category=sub` | m3u8 + subtitles + intro/outro |
+| `/nexus/proxy?url=&ref=` | HLS and subtitle proxy |
+| `/nexus/play?animeId=&ep=1` | Built-in player page |
 
 ### xanime
 
@@ -403,8 +404,8 @@ Ids look like `88514-one-piece`. Lists have 24 titles per page. Episodes have no
 | `/xanime/anime/:animeId/art?charLimit=24` | Studios/producers, characters with voice actors, lead company |
 | `/xanime/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
 | `/xanime/episode/servers?animeId=&ep=1` | Sub/dub server lists |
-| `/xanime/episode/sources?animeId=&ep=1&server=&category=sub` | m3u8 + subtitles + intro/outro. Without `server` it takes the first one that plays |
-| `/xanime/proxy?url=` | HLS and subtitle proxy for the site's media hosts |
+| `/xanime/episode/sources?animeId=&ep=1&server=&category=sub` | m3u8 + subtitles + intro/outro. Without `server` it takes xanime's own server if that has subtitles, else MegaPlay |
+| `/xanime/proxy?url=&ref=` | HLS and subtitle proxy |
 | `/xanime/play?animeId=&ep=1` | Built-in player page |
 
 ### Scrapling bridge

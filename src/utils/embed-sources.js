@@ -10,6 +10,14 @@ export const parseEpisode = (ep) => {
   return episode;
 };
 
+// megaplay names episodes by AniList id, so it can stream any title whose id is known.
+export const megaplayServer = (anilistId, episode, category) => ({
+  name: 'MegaPlay',
+  serverId: 'megaplay',
+  category,
+  embed: `https://megaplay.buzz/stream/ani/${anilistId}/${episode}/${category}`,
+});
+
 // Same keys/order as the hianime episode-sources response.
 export const resolveEmbedSources = async ({ source, episode, servers, category, server }) => {
   const pool = servers[category] || [];

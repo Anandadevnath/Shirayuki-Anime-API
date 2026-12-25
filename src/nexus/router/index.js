@@ -14,6 +14,7 @@ import {
   nexusIdsController,
   nexusEpisodeServersController,
   nexusEpisodeSourcesController,
+  nexusProxyController,
 } from '../controllers/index.js';
 
 const router = new Hono();
@@ -31,5 +32,6 @@ router.get('/anime/:animeId/art', nexusArtController);
 router.get('/anime/:animeId/ids', nexusIdsController);
 router.get('/episode/servers', nexusEpisodeServersController);
 router.get('/episode/sources', nexusEpisodeSourcesController);
+router.get('/proxy/*', nexusProxyController);
 
 export default router;

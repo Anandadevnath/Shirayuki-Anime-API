@@ -10,7 +10,7 @@ const parseId = (animeId) => {
   return animeId;
 };
 
-const fetchAnime = async (animeId) =>
+export const fetchAnime = async (animeId) =>
   (await apiGet('/details', { id: parseId(animeId), includes: ['poster', 'genres', 'studios'] })).data;
 
 // [{ ...card, relation }]

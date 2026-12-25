@@ -14,7 +14,8 @@ import {
   getXanimeSearchSuggestion,
 } from '../scraper/search.js';
 import { getXanimeEpisodeServers, getXanimeEpisodeSources } from '../scraper/episode-sources.js';
-import { proxyXanimeStream } from '../scraper/proxy.js';
+import { isMediaUrl, proxyXanimeStream } from '../scraper/proxy.js';
+import { proxyStream } from '../../hianime/scraper/proxy.js';
 import { getRequestOrigin } from '../../utils/request-origin.js';
 
 const API_BASE = '/api/v2/xanime';
@@ -138,7 +139,9 @@ export const xanimeProxyController = async (c) => {
   try {
     const url = c.req.query('url');
     if (!url) return c.json({ success: false, error: 'url query parameter is required' }, 400);
-    const result = await proxyXanimeStream({ url, basePath: PROXY_BASE_PATH });
+    const result = isMediaUrl(url)
+      ? await proxyXanimeStream({ url, basePath: PROXY_BASE_PATH })
+      : await proxyStream({ url, referer: c.req.query('ref'), basePath: PROXY_BASE_PATH });
     c.header('Content-Type', result.contentType);
     c.header('Access-Control-Allow-Origin', '*');
     c.header('Cache-Control', 'no-store');

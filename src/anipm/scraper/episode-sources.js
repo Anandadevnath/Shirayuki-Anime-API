@@ -1,7 +1,7 @@
 import { ANIPM_BASE_URL, apiGet } from '../_shared.js';
 import { fetchAnime } from './anime.js';
 import { notFound } from '../../utils/anime-shape.js';
-import { parseEpisode, resolveEmbedSources } from '../../utils/embed-sources.js';
+import { megaplayServer, parseEpisode, resolveEmbedSources } from '../../utils/embed-sources.js';
 
 const OWN_SERVER = 'AniPM';
 
@@ -15,9 +15,7 @@ const readServers = async (animeId, episode) => {
   const pool = (category) => {
     if (!entry[category]) return [];
     const own = { name: OWN_SERVER, serverId: OWN_SERVER.toLowerCase(), category };
-    if (!anilistId) return [own];
-    const embed = `https://megaplay.buzz/stream/ani/${anilistId}/${episode}/${category}`;
-    return [{ name: 'MegaPlay', serverId: 'megaplay', category, embed }, own];
+    return anilistId ? [megaplayServer(anilistId, episode, category), own] : [own];
   };
   return { routeId: anime.routeId, servers: { sub: pool('sub'), dub: pool('dub') } };
 };
