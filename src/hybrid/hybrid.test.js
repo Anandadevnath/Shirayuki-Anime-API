@@ -7,6 +7,7 @@ import { createCatalog, createResolver } from '../../scripts/hybrid-catalog.js';
 import { addStats } from '../../scripts/anilist-stats.js';
 import { isSameTitle, pickCandidates } from './scraper/match.js';
 import { mergeWeeks } from './scraper/schedule.js';
+import { vote } from './scraper/votes.js';
 
 test('ids round-trip and reject unknown providers and paths', () => {
   assert.deepEqual(parseAnimeId('one-piece-1'), { key: 'one-piece-1', provider: 'hianime', id: 'one-piece-1' });
@@ -156,4 +157,19 @@ test('the week merges all providers without repeating an anime', () => {
     ['Friday', ['miruro~999000002 Episode 5', 'zz-a-1 Episode 5']],
     ['Saturday', ['nexus~q Episode 1']],
   ]);
+});
+
+test('trending keeps what three sites share, most shared first', () => {
+  const home = (provider, ...titles) =>
+    ({ provider, data: { trending: titles.map((title) => ({ id: `${provider}~${title.replace(' ', '-')}`, title: `Zz ${title}` })) } });
+  const answers = [
+    home('hianime', 'only here', 'three', 'four'),
+    home('anikoto', 'copied', 'three', 'four'),
+    home('anv', 'copied', 'three', 'four'), // anikoto's list again, so it has no vote
+    home('reanime', 'copied', 'four', 'three'),
+    home('miruro', 'four', 'unreadable id é'),
+    { provider: 'anipm', data: { trending: [{ id: 'anipm~x', title: 'Zz copied' }] } }, // all-time popular
+  ];
+  assert.deepEqual(vote(answers, 'trending').map(({ rank, title }) => [rank, title]), [[1, 'Zz four'], [2, 'Zz three']]);
+  assert.deepEqual(vote(answers.slice(0, 2), 'trending'), []); // two sites are too few to compare
 });

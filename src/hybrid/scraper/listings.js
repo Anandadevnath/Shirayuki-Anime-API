@@ -1,7 +1,8 @@
 import { LIST_ORDER, byHealth, emptyResult, firstOf, isOutage, stampIds, toEpisodeId } from '../_shared.js';
 import { getCatalogPage, useCatalogIds } from './catalog.js';
 import { requireMatch } from './match.js';
-import { notFound } from '../../utils/anime-shape.js';
+import { VOTERS, vote } from './votes.js';
+import { notFound, toCard } from '../../utils/anime-shape.js';
 
 const read = async (api, provider, path, ms) => ({
   provider,
@@ -25,22 +26,36 @@ const firstPage = (api, path, listKey, { order = LIST_ORDER } = {}) =>
   });
 
 // Later pages come from the provider that gave page 1, or titles would repeat and go missing.
-const paged = async (api, path, page) => {
+const paged = async (api, path, page, order = LIST_ORDER) => {
   const pathOf = (n) => `${path}${path.includes('?') ? '&' : '?'}page=${n}`;
-  const first = await firstPage(api, pathOf(1), 'results');
+  const first = await firstPage(api, pathOf(1), 'results', { order });
   if (page === 1) return answer(first);
   try {
     return answer(await read(api, first.provider, pathOf(page)));
   } catch (err) {
     if (!isOutage(err)) throw err;
-    return answer(await firstPage(api, pathOf(page), 'results', { order: LIST_ORDER.filter((p) => p !== first.provider) }));
+    return answer(await firstPage(api, pathOf(page), 'results', { order: order.filter((p) => p !== first.provider) }));
   }
 };
 
 export const getHybridSearch = (api, { q, page }) => paged(api, `/search?q=${encodeURIComponent(q)}`, page);
 
-export const getHybridBrowse = async (api, { category, page }) =>
-  getCatalogPage(category, page) ?? paged(api, `/browse/${encodeURIComponent(category)}`, page);
+// hianime lists finished shows as airing and old OVAs as upcoming. These providers rank both by AniList's popularity.
+const POPULARITY_ORDER = ['anikage', 'reanime', 'anilight', 'miruro', 'animex'];
+const POPULARITY_LISTS = { 'top-airing': 'top-airing', 'top-upcoming': 'upcoming', upcoming: 'upcoming' };
+
+export const getHybridBrowse = async (api, { category, page }) => {
+  const fromCatalog = getCatalogPage(category, page);
+  if (fromCatalog) return fromCatalog;
+  if (Object.hasOwn(POPULARITY_LISTS, category)) {
+    try {
+      return await paged(api, `/browse/${POPULARITY_LISTS[category]}`, page, POPULARITY_ORDER);
+    } catch (err) {
+      if (!isOutage(err)) throw err;
+    }
+  }
+  return paged(api, `/browse/${encodeURIComponent(category)}`, page);
+};
 export const getHybridGenre = (api, { genre, page }) => paged(api, `/genre/${encodeURIComponent(genre)}`, page);
 
 export const getHybridSearchSuggestion = async (api, { q }) =>
@@ -55,7 +70,7 @@ const HOME_BLOCKS = {
   topViewed: ['day', 'week', 'month'],
 };
 const OTHER_NAMES = { 'New On HiAnime': 'Recently Added' };
-const MAX_HOME_FILLERS = 3;
+const HOME_TIMEOUT_MS = 4000;
 
 const missingBlocks = (home) =>
   Object.entries(HOME_BLOCKS).flatMap(([group, names]) =>
@@ -70,15 +85,40 @@ const fillHome = (home, data) => {
   }
 };
 
+// Blocks that most sites have, so they are voted on: name -> [group, options]. The newest episodes reach the sites at
+// different times, so two of them are enough there.
+const VOTED_BLOCKS = {
+  'Top Airing': ['featured'],
+  day: ['topViewed', { max: 10 }],
+  week: ['topViewed', { max: 10 }],
+  month: ['topViewed', { max: 10 }],
+  'Latest Episode': ['sections', { least: 2, max: 24 }],
+  'Top Upcoming': ['sections', { max: 15 }],
+};
+// The sites rank these by their own visitors or at random, so AniList's numbers in the catalog are used.
+const CATALOG_BLOCKS = { 'Most Popular': 'most-popular', 'Most Favorite': 'most-favorite' };
+
 export const getHybridHome = async (api) => {
   const { provider, data } = await firstPage(api, '', 'trending');
-  const home = { spotlight: data.spotlight, trending: data.trending, featured: {}, topViewed: {}, sections: {}, provider };
-  fillHome(home, data);
-  const fillers = byHealth(LIST_ORDER).filter((p) => p !== provider).slice(0, MAX_HOME_FILLERS);
-  if (missingBlocks(home).length) {
-    const extra = await Promise.allSettled(fillers.map((p) => read(api, p, '', 4000)));
-    for (const { value } of extra) if (value) fillHome(home, value.data);
+  const others = VOTERS.filter((p) => p !== provider);
+  const extra = await Promise.allSettled(others.map((p) => read(api, p, '', HOME_TIMEOUT_MS)));
+  const answers = [{ provider, data }, ...extra.map(({ value }) => value).filter((answer) => answer?.data)];
+  const trending = vote(answers, 'trending');
+  const home = {
+    spotlight: data.spotlight,
+    trending: trending.length ? trending : data.trending,
+    featured: {},
+    topViewed: {},
+    sections: {},
+    provider,
+  };
+  for (const [name, [group, options]] of Object.entries(VOTED_BLOCKS)) {
+    home[group][name] = vote(answers, name, (page) => page[group]?.[name], options);
   }
+  for (const [name, category] of Object.entries(CATALOG_BLOCKS)) {
+    home.featured[name] = getCatalogPage(category, 1).results.slice(0, 12).map(toCard);
+  }
+  for (const answer of answers) fillHome(home, answer.data);
   return home;
 };
 

@@ -22,7 +22,7 @@ One provider made of all the others, so a client needs to follow only this one. 
 
 | Endpoint | Description |
 | --- | --- |
-| `/hybrid` | Home, with missing blocks filled from other providers |
+| `/hybrid` | Home, with missing blocks filled from other providers. Trending, airing, upcoming and most viewed hold what at least three providers share, latest episodes what two share |
 | `/hybrid/schedule` | Release calendar for the next 7 days (UTC), merged from every provider |
 | `/hybrid/browse/:category?page=1` | Categories and rankings, from the first provider that has them |
 | `/hybrid/genre/:genre?page=1` | Titles by genre |

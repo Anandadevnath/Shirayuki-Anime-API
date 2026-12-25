@@ -8,13 +8,22 @@ const WEEK_TIMEOUT_MS = 8000;
 const IDENTITY_TIMEOUT_MS = 5000; // a list may take 15 seconds in all
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+// One id that this API cannot read must not cost the whole list.
+const anilistIdOf = (id) => {
+  try {
+    return knownAnilistId(parseAnimeId(id));
+  } catch {
+    return null;
+  }
+};
+
 // { anilistId, names } of a slot's title. `identity` is what its own provider says about it, when that was asked.
 const identify = (item, identity) => {
   const row = catalogEntry(item.id) ?? catalogEntryByName(item.title);
   const anilistId =
-    posterAnilistId(item.poster) ?? knownAnilistId(parseAnimeId(item.id)) ?? identity?.anilistId ?? row?.anilistId ?? null;
+    posterAnilistId(item.poster) ?? anilistIdOf(item.id) ?? identity?.anilistId ?? row?.anilistId ?? null;
   const rowNames = row && (!row.anilistId || row.anilistId === anilistId) ? [row.title, row.jname] : [];
-  const names = [item.title, identity?.title, identity?.jname, ...rowNames].map(norm).filter(Boolean);
+  const names = [item.title, item.jname, identity?.title, identity?.jname, ...rowNames].map(norm).filter(Boolean);
   return { anilistId, names };
 };
 
@@ -22,7 +31,7 @@ const isSameAnime = (a, b) =>
   a.anilistId && b.anilistId ? a.anilistId === b.anilistId : [...a.names].some((name) => b.names.has(name));
 
 // Puts the slots of one anime together: { anilistId, names, slots }.
-const groupSlots = (slots, identities) => {
+export const groupSlots = (slots, identities = new Map()) => {
   let groups = [];
   for (const slot of slots) {
     const { anilistId, names } = identify(slot.item, identities.get(slot.item.id));
@@ -40,9 +49,14 @@ const groupSlots = (slots, identities) => {
   return groups;
 };
 
+// The id that the anime has in a-z, or else its id on the first provider.
+export const idOf = ({ anilistId, slots }) =>
+  (slots.find(({ item }) => catalogEntry(item.id))?.item ?? catalogEntryByAnilistId(anilistId) ?? slots.find(({ item }) => item.id)?.item)?.id;
+
 // The first provider's slots. A slot of another one is added only when it is one more episode of the week and both
 // number the episodes alike. Otherwise it is the same episode at another hour (raw or subbed).
-const pickSlots = ({ anilistId, slots }) => {
+const pickSlots = (group) => {
+  const { slots } = group;
   const byProvider = LIST_ORDER.map((p) => slots.filter((s) => s.provider === p).map((s) => s.item)).filter((s) => s.length);
   const [first] = byProvider;
   const picked = [...first];
@@ -54,8 +68,7 @@ const pickSlots = ({ anilistId, slots }) => {
   }
   const valueOf = (key) => slots.find(({ item }) => item[key])?.item[key];
   const { title, poster } = first[0];
-  const known = slots.find(({ item }) => catalogEntry(item.id))?.item ?? catalogEntryByAnilistId(anilistId);
-  const id = known?.id ?? first[0].id;
+  const id = idOf(group);
   return picked.map((item) => ({
     ...item,
     id,
