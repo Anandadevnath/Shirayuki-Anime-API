@@ -1,4 +1,4 @@
-import { absolute, pageGet, titleId } from '../_shared.js';
+import { absolute, pageGet, readPageState, titleId } from '../_shared.js';
 import { buildWeek, toCard, toScheduleRow } from '../../utils/anime-shape.js';
 import { browse } from './search.js';
 
@@ -21,24 +21,20 @@ export const getXanimeHome = async () => {
   };
 };
 
-// A calendar page shows one day but carries its whole week in Qwik's page state: a flat list
-// where objects name their values by index in base 36.
+// A calendar page shows one day but carries its whole week in the page state.
 const readAirings = ($) => {
-  const { objs } = JSON.parse($('script[type="qwik/json"]').first().text());
-  const valueOf = (ref) => (typeof ref === 'string' ? objs[Number.parseInt(ref, 36)] : ref);
-  return objs
-    .filter((obj) => obj?.airAt && obj.anime)
-    .map((obj) => {
-      const anime = valueOf(obj.anime);
-      return {
-        id: titleId(valueOf(anime?.path)),
-        title: valueOf(obj.title),
-        poster: absolute(valueOf(obj.poster)),
-        type: null,
-        airsAt: Date.parse(valueOf(obj.airAt)),
-        episode: valueOf(obj.episode),
-      };
-    });
+  const { find, resolve } = readPageState($);
+  return find('airAt')
+    .map(resolve)
+    .filter(({ anime }) => anime)
+    .map(({ anime, title, poster, airAt, episode }) => ({
+      id: titleId(anime.path),
+      title,
+      poster: absolute(poster),
+      type: null,
+      airsAt: Date.parse(airAt),
+      episode,
+    }));
 };
 
 export const getXanimeSchedule = async () => {

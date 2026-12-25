@@ -27,9 +27,9 @@ ships with the project at `/`.
 | **anilight** | `anilight.live` | JSON API, schedule, rankings, streaming (MegaPlay resolver) |
 | **animotvslash** | `animotvslash.org` | HTML listings, search, view charts, streaming (MegaPlay resolver) |
 | **animefrenzy** | `animefrenzy.cc` | Home, search, details, streaming (flixcloud resolver) |
-| **anipm** | `anipm.pk` | JSON API listings, schedule, view charts, rankings; no streams |
-| **nexus** | `anime.nexus` | JSON API listings, weekly schedule, view charts; no streams |
-| **xanime** | `xanime.me` | HTML listings, schedule; no streams |
+| **anipm** | `anipm.pk` | JSON API listings, schedule, view charts, rankings; streams only as a link to its own player |
+| **nexus** | `anime.nexus` | JSON API listings, weekly schedule, view charts; streams only as a link to its watch page |
+| **xanime** | `xanime.me` | HTML listings, schedule, streaming with subtitles |
 
 A separate module, **Scrapling**, is a generic fetch/parse bridge to a Python
 worker — useful for one-off scraping tasks outside the anime providers.
@@ -340,7 +340,7 @@ Anime ids are AniList ids (`20`). The site has no catalog, genre, schedule or re
 
 ### anipm
 
-Listings only: streams are not supported, because the player uses a protected session. Ids look like `naruto-958`; titles that are not out yet have none. Lists have 30 titles per page.
+The site blocks servers from reading its playlists, so `/episode/sources` gives a link to anipm's own player (`type: "embed"`, `browserOnly: true`) and no m3u8. Open the link in a browser tab; it does not load in an iframe. Ids look like `naruto-958`; titles that are not out yet have none. Lists have 30 titles per page.
 
 | Endpoint | Description |
 |----------|-------------|
@@ -357,10 +357,13 @@ Listings only: streams are not supported, because the player uses a protected se
 | `/anipm/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
 | `/anipm/anime/:animeId/art?charLimit=24` | Studios/producers, characters with voice actors, lead company |
 | `/anipm/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
+| `/anipm/episode/servers?animeId=&ep=1` | Whether the episode has a sub and a dub |
+| `/anipm/episode/sources?animeId=&ep=1&category=sub` | Link to anipm's player + intro/outro |
+| `/anipm/play?animeId=&ep=1` | Player page with a button that opens anipm's player |
 
 ### nexus
 
-Listings only: the site answers 403 to stream requests from a server. Ids are UUIDs. Lists have 48 titles per page, `most-popular` 24 (the site stops it at about 500 titles).
+The player sits behind a bot check, so `/episode/sources` gives a link to the episode on anime.nexus (`type: "embed"`, `browserOnly: true`) and no m3u8. Ids are UUIDs. Lists have 48 titles per page, `most-popular` 24 (the site stops it at about 500 titles).
 
 | Endpoint | Description |
 |----------|-------------|
@@ -377,10 +380,13 @@ Listings only: the site answers 403 to stream requests from a server. Ids are UU
 | `/nexus/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
 | `/nexus/anime/:animeId/art?charLimit=24` | Studios/producers, characters with voice actors, lead company |
 | `/nexus/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
+| `/nexus/episode/servers?animeId=&ep=1` | Whether the episode has Japanese (`sub`) and English (`dub`) audio |
+| `/nexus/episode/sources?animeId=&ep=1&category=sub` | Link to the episode on anime.nexus |
+| `/nexus/play?animeId=&ep=1` | Player page with a button that opens anime.nexus |
 
 ### xanime
 
-Listings only: streams are not supported, because the player uses a protected session. Ids look like `88514-one-piece`. Lists have 24 titles per page. Episodes have no titles.
+Ids look like `88514-one-piece`. Lists have 24 titles per page. Episodes have no titles.
 
 | Endpoint | Description |
 |----------|-------------|
@@ -395,6 +401,10 @@ Listings only: streams are not supported, because the player uses a protected se
 | `/xanime/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
 | `/xanime/anime/:animeId/art?charLimit=24` | Studios/producers, characters with voice actors, lead company |
 | `/xanime/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
+| `/xanime/episode/servers?animeId=&ep=1` | Sub/dub server lists |
+| `/xanime/episode/sources?animeId=&ep=1&server=&category=sub` | m3u8 + subtitles + intro/outro. Without `server` it takes the first one that plays |
+| `/xanime/proxy?url=` | HLS and subtitle proxy for the site's media hosts |
+| `/xanime/play?animeId=&ep=1` | Built-in player page |
 
 ### Scrapling bridge
 

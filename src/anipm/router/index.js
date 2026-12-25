@@ -12,6 +12,8 @@ import {
   anipmCharactersController,
   anipmArtController,
   anipmIdsController,
+  anipmEpisodeServersController,
+  anipmEpisodeSourcesController,
 } from '../controllers/index.js';
 
 const router = new Hono();
@@ -27,5 +29,7 @@ router.get('/anime/:animeId/seasons', anipmSeasonsController);
 router.get('/anime/:animeId/characters', anipmCharactersController);
 router.get('/anime/:animeId/art', anipmArtController);
 router.get('/anime/:animeId/ids', anipmIdsController);
+router.get('/episode/servers', anipmEpisodeServersController);
+router.get('/episode/sources', anipmEpisodeSourcesController);
 
 export default router;

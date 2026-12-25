@@ -172,6 +172,7 @@ code{font-family:var(--font-accent)}
 .prov a small{color:var(--faint);font:400 13px var(--font-accent)}
 .yes{color:var(--frost);vertical-align:middle}
 .no{color:oklch(0.5 0.014 250)}
+.part{color:var(--muted);font-size:13px;white-space:nowrap}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:860px){
   .hero{padding-top:36px;padding-bottom:26px}
@@ -281,7 +282,9 @@ const renderRow = (p) => `
     <th scope="row"><a href="/p/${esc(p.id)}" style="--accent:${esc(p.accent)}"><span class="dot"></span>${esc(p.name)} <small>${esc(hostOf(p))}</small></a></th>
     ${FEATURES.map(([, pattern]) =>
       supports(p, pattern)
-        ? `<td>${CHECK}<span class="sr">Yes</span></td>`
+        ? p.embedOnly && pattern === FEATURES[0][1]
+          ? '<td class="part">Embed only</td>'
+          : `<td>${CHECK}<span class="sr">Yes</span></td>`
         : '<td><span class="no" aria-hidden="true">–</span><span class="sr">No</span></td>',
     ).join('')}
     <td class="num">${countEndpoints(p)}</td>

@@ -14,6 +14,8 @@ import {
   getNexusSearch,
   getNexusSearchSuggestion,
 } from '../scraper/search.js';
+import { getNexusEpisodeServers, getNexusEpisodeSources } from '../scraper/episode-sources.js';
+import { getRequestOrigin } from '../../utils/request-origin.js';
 
 const pageParam = (c) => Math.max(1, Number.parseInt(c.req.query('page'), 10) || 1);
 
@@ -66,3 +68,21 @@ export const nexusSeasonsController = animeController('seasons', getNexusSeasons
 export const nexusCharactersController = animeController('characters', getNexusCharacters);
 export const nexusArtController = animeController('art', getNexusArt);
 export const nexusIdsController = animeController('ids', getNexusIds);
+
+const episodeController = (name, read) => async (c) => {
+  const animeId = c.req.query('animeId') || c.req.query('animeEpisodeId');
+  const ep = c.req.query('ep');
+  const category = c.req.query('category') === 'dub' ? 'dub' : 'sub';
+  if (!animeId || !ep) {
+    return c.json({ success: false, error: 'animeId and ep query parameters are required' }, 400);
+  }
+  const origin = getRequestOrigin(c);
+  return wrapController({
+    // The sources carry a /play url of this origin.
+    cacheKey: () => `${name}:${origin}:${animeId}:${ep}:${category}`,
+    handler: () => read({ animeId, ep, category, origin }),
+  })(c);
+};
+
+export const nexusEpisodeServersController = episodeController('servers', getNexusEpisodeServers);
+export const nexusEpisodeSourcesController = episodeController('sources', getNexusEpisodeSources);

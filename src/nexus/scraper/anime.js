@@ -44,7 +44,7 @@ export const getNexusDetails = async ({ animeId }) => {
   };
 };
 
-const fetchEpisodePage = (animeId, page) =>
+export const fetchEpisodePage = (animeId, page) =>
   apiGet('/details/episodes', { id: parseId(animeId), page, perPage: EPISODES_PER_PAGE, order: 'asc' });
 
 export const getNexusEpisodes = async ({ animeId }) => {

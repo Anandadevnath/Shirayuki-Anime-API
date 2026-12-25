@@ -477,6 +477,7 @@ export const API_CATALOG = {
       accent: '#84cc16',
       site: 'https://anipm.pk',
       source: 'anipm.pk JSON API',
+      embedOnly: true,
       groups: [
         {
           title: 'Listings',
@@ -510,6 +511,13 @@ export const API_CATALOG = {
             { label: 'Suggestions', path: '/api/v2/anipm/search/suggestion?q=naruto', desc: 'Autocomplete-style suggestions.' },
           ],
         },
+        {
+          title: 'Streaming',
+          items: [
+            { label: 'Episode servers', path: '/api/v2/anipm/episode/servers?animeId=one-piece-1642&ep=1', desc: 'Says whether the episode has a sub and a dub.' },
+            { label: 'Episode sources', path: '/api/v2/anipm/episode/sources?animeId=one-piece-1642&ep=1&category=sub', desc: "Link to anipm's own player, to open in a browser tab, plus intro/outro. No m3u8." },
+          ],
+        },
       ],
     },
     {
@@ -518,6 +526,7 @@ export const API_CATALOG = {
       accent: '#6366f1',
       site: 'https://anime.nexus',
       source: 'anime.nexus JSON API',
+      embedOnly: true,
       groups: [
         {
           title: 'Listings',
@@ -548,6 +557,13 @@ export const API_CATALOG = {
             { label: 'Suggestions', path: '/api/v2/nexus/search/suggestion?q=naruto', desc: 'Autocomplete-style suggestions.' },
           ],
         },
+        {
+          title: 'Streaming',
+          items: [
+            { label: 'Episode servers', path: '/api/v2/nexus/episode/servers?animeId=998f3c18-365d-4e07-bbfc-f904eacd7a7a&ep=1', desc: "Says whether the episode has Japanese and English audio." },
+            { label: 'Episode sources', path: '/api/v2/nexus/episode/sources?animeId=998f3c18-365d-4e07-bbfc-f904eacd7a7a&ep=1&category=sub', desc: "Link to the episode on anime.nexus, to open in a browser tab. No m3u8." },
+          ],
+        },
       ],
     },
     {
@@ -576,6 +592,13 @@ export const API_CATALOG = {
           items: [
             { label: 'Search', path: '/api/v2/xanime/search?q=naruto&page=1', desc: 'Keyword search.' },
             { label: 'Suggestions', path: '/api/v2/xanime/search/suggestion?q=naruto', desc: 'Autocomplete-style suggestions.' },
+          ],
+        },
+        {
+          title: 'Streaming',
+          items: [
+            { label: 'Episode servers', path: '/api/v2/xanime/episode/servers?animeId=88514-one-piece&ep=1', desc: "Sub/dub servers. Pass a serverId as ?server= to Episode sources." },
+            { label: 'Episode sources', path: '/api/v2/xanime/episode/sources?animeId=88514-one-piece&ep=1&category=sub', desc: "hianime-shaped response: m3u8 link, subtitle tracks, intro/outro and a proxied playlist." },
           ],
         },
       ],

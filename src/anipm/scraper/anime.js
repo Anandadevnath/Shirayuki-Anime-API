@@ -15,7 +15,7 @@ const SHARED_TTL_MS = 60 * 1000;
 const shared = new Map(); // animeId -> promise
 
 // One answer holds everything of a title, so requests for it share it. A failure is not kept.
-const fetchAnime = (animeId) => {
+export const fetchAnime = (animeId) => {
   if (!shared.has(animeId)) {
     const request = apiGet(`/series/${encodeURIComponent(animeId)}`, { routes: 'e4' });
     shared.set(animeId, request);

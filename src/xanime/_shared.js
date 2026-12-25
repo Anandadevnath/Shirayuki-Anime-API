@@ -44,3 +44,17 @@ export const titleId = (href) => String(href || '').match(/^\/title\/(\d+-[^/?#]
 const count = ($el, icon) => Number($el.find(`i[name="${icon}"]`).first().next().text().trim()) || null;
 
 export const episodeCounts = ($el) => ({ sub: count($el, 'closed-captioning'), dub: count($el, 'microphone') });
+
+// Qwik's page state: a flat list where objects name their values by index in base 36.
+export const readPageState = ($) => {
+  const { objs } = JSON.parse($('script[type="qwik/json"]').first().text());
+  const valueOf = (ref) => (typeof ref === 'string' ? objs[Number.parseInt(ref, 36)] : ref);
+  const resolve = (value) => {
+    if (Array.isArray(value)) return value.map((ref) => resolve(valueOf(ref)));
+    if (value && typeof value === 'object') {
+      return Object.fromEntries(Object.entries(value).map(([key, ref]) => [key, resolve(valueOf(ref))]));
+    }
+    return value;
+  };
+  return { find: (key) => objs.filter((obj) => obj && typeof obj === 'object' && obj[key]), resolve };
+};

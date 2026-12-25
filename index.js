@@ -106,10 +106,15 @@ app.route("/api/v2/animotvslash", animotvslashRouter);
 app.route("/api/v2/animefrenzy/play", createPlayPage("/api/v2/animefrenzy/episode/sources"));
 app.route("/api/v2/animefrenzy", animefrenzyRouter);
 
-// Listings only: the streams of these sites are protected (see AGENTS.md).
-app.route("/api/v2/anipm", anipmRouter);
-app.route("/api/v2/nexus", nexusRouter);
+app.route("/api/v2/xanime/play", createPlayPage("/api/v2/xanime/episode/sources"));
 app.route("/api/v2/xanime", xanimeRouter);
+
+// These two give a link to the site's own player, not a playlist (see AGENTS.md).
+app.route("/api/v2/anipm/play", createPlayPage("/api/v2/anipm/episode/sources"));
+app.route("/api/v2/anipm", anipmRouter);
+
+app.route("/api/v2/nexus/play", createPlayPage("/api/v2/nexus/episode/sources"));
+app.route("/api/v2/nexus", nexusRouter);
 
 // Built-in HLS player preview page (plays proxyM3u8 through hls.js).
 app.route("/api/v2/hianime/play", createPlayPage("/api/v2/hianime/episode/sources"));
