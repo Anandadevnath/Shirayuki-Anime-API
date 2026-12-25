@@ -1,5 +1,4 @@
 import {
-  ANIKOTO_BASE_URL,
   MEGAPLAY_BASE_URL,
   normalizeCategory,
 } from '../_shared.js';

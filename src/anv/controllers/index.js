@@ -1,7 +1,6 @@
 import { wrapController } from './_cache.js';
 import {
   getAnvArt,
-  getAnvArtists,
   getAnvBrowse,
   getAnvCharacters,
   getAnvDetails,
@@ -72,7 +71,6 @@ export const anvAnimeController = animeController('anime', getAnvDetails);
 export const anvEpisodesController = animeController('episodes', getAnvEpisodes);
 export const anvSeasonsController = animeController('seasons', getAnvSeasons);
 export const anvCharactersController = animeController('characters', getAnvCharacters);
-export const anvArtistsController = animeController('artists', getAnvArtists);
 export const anvArtController = animeController('art', getAnvArt);
 export const anvIdsController = animeController('ids', getAnvIds);
 export const anvRecommendationsController = animeController('recommendations', getAnvRecommendations);

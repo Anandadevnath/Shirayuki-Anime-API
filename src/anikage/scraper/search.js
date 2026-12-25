@@ -69,7 +69,6 @@ const CATEGORIES = new Map([
   ['special', { format: 'SPECIAL' }],
   ['top-rated', { scoreMin: 85 }],
   ['classics', { format: 'TV', scoreMin: 75, yearMax: 2005 }],
-  ['most-watched', {}],
 ]);
 
 // Cut by the score on each card (AniList's average, out of 100).

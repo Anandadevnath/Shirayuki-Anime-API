@@ -57,7 +57,7 @@ const SILENT_STREAM_TYPES = new Set([0x01, 0x02, 0x10, 0x1b, 0x24, 0x15]);
 
 // True when the program map at the start of an MPEG-TS segment lists only video.
 // Any other data gives false, because it says nothing about the audio.
-export const isSilent = (segment) => {
+const isSilent = (segment) => {
   for (let at = 0; at + PACKET <= segment.length && segment[at] === 0x47; at += PACKET) {
     const packet = segment.subarray(at, at + PACKET);
     if (!(packet[1] & 0x40) || !(packet[3] & 0x10)) continue; // no section starts here

@@ -1,17 +1,17 @@
-import { load, axios } from '../../utils/scrapper-deps.js';
+import { axios } from '../../utils/scrapper-deps.js';
 
 export const HIANIME_BASE_URL = 'https://hianime.at';
 export const MEGAPLAY_BASE_URL = 'https://megaplay.buzz';
 export const DEFAULT_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
 
-export const pageHeaders = (referer) => ({
+const pageHeaders = (referer) => ({
   'User-Agent': DEFAULT_UA,
   Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
   Referer: referer || `${HIANIME_BASE_URL}/`,
 });
 
-export const ajaxHeaders = (referer) => ({
+const ajaxHeaders = (referer) => ({
   'User-Agent': DEFAULT_UA,
   Accept: 'application/json, text/javascript, */*; q=0.01',
   'X-Requested-With': 'XMLHttpRequest',
@@ -35,15 +35,6 @@ export const pageGet = async (url, referer) => {
     timeout: 25000,
     maxRedirects: 5,
     headers: pageHeaders(referer),
-  });
-  return data;
-};
-
-export const ajaxGet = async (path, referer) => {
-  const { data } = await axios.get(`${HIANIME_BASE_URL}${path}`, {
-    proxy: false,
-    timeout: 20000,
-    headers: ajaxHeaders(referer),
   });
   return data;
 };

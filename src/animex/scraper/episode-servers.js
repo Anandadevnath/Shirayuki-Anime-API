@@ -7,15 +7,6 @@ import {
 import { fetchAnimeInfo } from './anime.js';
 import { axios } from '../../utils/scrapper-deps.js';
 
-// Map the /rest/api/servers response to the shared { sub, dub } pools.
-const mapProviders = (providers = []) =>
-  providers.map((p) => ({
-    id: p.id || null,
-    name: p.id ? p.id.charAt(0).toUpperCase() + p.id.slice(1) : null,
-    tip: p.tip || null,
-    default: Boolean(p.default),
-  }));
-
 // Server list for one episode. Resolves the internal catalog id from the
 // public anime id first (pp.animex.one only understands internal ids).
 export const getAnimexEpisodeServers = async ({ animeId, ep } = {}) => {

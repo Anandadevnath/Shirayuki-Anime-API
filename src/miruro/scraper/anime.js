@@ -13,7 +13,7 @@ import {
 } from '../../utils/anime-shape.js';
 
 // `/anime/{upstream id}` for an AniList id, or for the upstream id of a title without one.
-export const animePath = async (animeId) => {
+const animePath = async (animeId) => {
   if (/^[\w-]{32}$/.test(animeId)) return `/anime/${animeId}`;
   if (/^[1-9]\d{0,8}$/.test(animeId)) {
     const { data } = await sharedGet(`/anime?anilist_id_in=${animeId}&limit=100`);
@@ -22,7 +22,7 @@ export const animePath = async (animeId) => {
   throw notFound(`Anime "${animeId}" not found on miruro`);
 };
 
-export const fetchMiruroAnime = async (animeId) => sharedGet(await animePath(animeId));
+const fetchMiruroAnime = async (animeId) => sharedGet(await animePath(animeId));
 
 const malIdOf = (anime) => Number(anime.external_ids?.mal?.[0]) || null;
 const anilistIdOf = (anime) => Number(anime.external_ids?.anilist?.[0]) || null;
@@ -119,11 +119,6 @@ export const getMiruroSeasons = async ({ animeId }) => {
 export const getMiruroCharacters = async ({ animeId, limit }) => {
   const anime = await fetchMiruroAnime(animeId);
   return { id: mapMedia(anime).id, ...(await castOf(anime, limit)) };
-};
-
-export const getMiruroArtists = async ({ animeId }) => {
-  const { studios, producers } = artistsOf(await fetchMiruroAnime(animeId));
-  return toArtists(studios, producers);
 };
 
 export const getMiruroArt = async ({ animeId, charactersLimit = 24 }) => {

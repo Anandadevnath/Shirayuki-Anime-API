@@ -1,4 +1,4 @@
-import scraplingFetch from "../index.js";
+import { scraplingFetch } from "../index.js";
 
 const parseJsonQuery = (value) => {
   if (!value) return {};

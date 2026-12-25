@@ -1,24 +1,12 @@
 import { axios } from '../utils/scrapper-deps.js';
 
 export const ANIMEX_BASE_URL = 'https://animex.one';
-export const ANIMEX_GRAPHQL_URL = 'https://graphql.animex.one';
+const ANIMEX_GRAPHQL_URL = 'https://graphql.animex.one';
 export const ANIMEX_PP_BASE_URL = 'https://pp.animex.one';
 export const DEFAULT_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
 
 export const CDN_REFERER = `${ANIMEX_BASE_URL}/`;
-
-const baseHeaders = (referer) => ({
-  'User-Agent': DEFAULT_UA,
-  Origin: ANIMEX_BASE_URL,
-  Referer: referer || CDN_REFERER,
-});
-
-export const pageHeaders = (referer) => ({
-  'User-Agent': DEFAULT_UA,
-  Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  Referer: referer || CDN_REFERER,
-});
 
 // The graphql.animex.one endpoints are plain JSON GETs (no CORS headers needed,
 // they respond to curl), while the GraphQL POST requires Content-Type + Origin.
@@ -29,16 +17,6 @@ const gqlHeaders = () => ({
   Origin: ANIMEX_BASE_URL,
   Referer: CDN_REFERER,
 });
-
-export const pageGet = async (url, referer) => {
-  const { data } = await axios.get(url, {
-    proxy: false,
-    timeout: 25000,
-    maxRedirects: 5,
-    headers: pageHeaders(referer),
-  });
-  return data;
-};
 
 // POST to the animex GraphQL endpoint. Returns parsed data or throws.
 export const graphqlPost = async (query, variables = {}) => {

@@ -11,7 +11,6 @@ import {
   getReanimeAnimeDetails,
   getReanimeEpisodes,
   getReanimeCharacters,
-  getReanimeArtists,
   getReanimeArt,
   getReanimeSeasons,
   getReanimeIds,
@@ -78,11 +77,6 @@ export const reanimeEpisodesController = wrapController({
 export const reanimeCharactersController = wrapController({
   cacheKey: (c) => `characters:${c.req.param('animeId')}:${c.req.query('limit') || ''}`,
   handler: (c) => getReanimeCharacters({ animeId: c.req.param('animeId'), limit: c.req.query('limit') }),
-});
-
-export const reanimeArtistsController = wrapController({
-  cacheKey: (c) => `artists:${c.req.param('animeId')}`,
-  handler: (c) => getReanimeArtists({ animeId: c.req.param('animeId') }),
 });
 
 export const reanimeArtController = wrapController({

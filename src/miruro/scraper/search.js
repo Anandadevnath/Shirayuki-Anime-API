@@ -76,7 +76,6 @@ const CATEGORIES = new Map([
   ['worst-rated', { sort: 'score', format: 'TV', score_gte: 1, score_lte: 54 }],
   // Upstream has no year range, only a list of years.
   ['classics', { ...POPULAR, format: 'TV', score_gte: 75, season_year_in: years(1960, 2005) }],
-  ['most-watched', POPULAR],
 ]);
 
 // TV series scored 75 to 84, without the 300 best-known ones. Pages only come one

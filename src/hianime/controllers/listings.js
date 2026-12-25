@@ -6,7 +6,6 @@ import { getHianimeSearchSuggestion } from '../scraper/search-suggestion.js';
 import { getHianimeAnimeDetails, getHianimeEpisodes } from '../scraper/anime.js';
 import { getHianimeSeasons } from '../scraper/seasons.js';
 import { getHianimeCharacters } from '../scraper/characters.js';
-import { getHianimeArtists } from '../scraper/artists.js';
 import { getHianimeArt } from '../scraper/art.js';
 import { getHianimeIds, getHianimeRecommendations } from '../scraper/recommendations.js';
 
@@ -59,11 +58,6 @@ export const hianimeCharactersController = wrapController({
   cacheKey: (c) => `characters:${c.req.param('animeId')}:${c.req.query('limit') || ''}`,
   handler: (c) =>
     getHianimeCharacters({ animeId: c.req.param('animeId'), limit: c.req.query('limit') }),
-});
-
-export const hianimeArtistsController = wrapController({
-  cacheKey: (c) => `artists:${c.req.param('animeId')}`,
-  handler: (c) => getHianimeArtists({ animeId: c.req.param('animeId') }),
 });
 
 export const hianimeArtController = wrapController({

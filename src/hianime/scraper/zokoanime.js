@@ -6,7 +6,7 @@ import { HIANIME_BASE_URL, DEFAULT_UA } from './_shared.js';
 // window.__P; the player's own core/obfuscate.js decodes it by XOR-ing the
 // payload bytes against a static key before JSON.parse.
 const ZOKO_EMBED_RE = /zokoanime\.video/i;
-export const ZOKOANIME_BASE_URL = 'https://zokoanime.video/';
+const ZOKOANIME_BASE_URL = 'https://zokoanime.video/';
 
 // Obfuscation key from https://zokoanime.video/core/obfuscate.js
 const OBF_KEY = 'otaku-embed-v1';
@@ -31,7 +31,7 @@ const xorText = (input) => {
  *   window.__P = base64( XOR( utf8( JSON ) ) )
  * Throws on every failure path — callers decide how to degrade.
  */
-export const readZokoAnimeConfig = async (embed) => {
+const readZokoAnimeConfig = async (embed) => {
   const resp = await axios.get(embed, {
     proxy: false,
     timeout: 20000,

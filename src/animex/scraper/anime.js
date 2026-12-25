@@ -85,7 +85,7 @@ export const fetchAnimeInfo = async (animeId) => {
 };
 
 // Episode list from the player REST api (accepts only the internal id).
-export const fetchEpisodes = async (internalId) => {
+const fetchEpisodes = async (internalId) => {
   if (!internalId) {
     const err = new Error('internal catalog id is required to fetch episodes');
     err.status = 400;
@@ -199,8 +199,6 @@ export const getAnimexSeasons = async ({ animeId } = {}) => {
   });
   return { seasons: toSeasons(entries, id) };
 };
-
-export const getAnimexArtists = async ({ animeId } = {}) => toArtists(studiosOf(await fetchAnimeNode(animeId)));
 
 export const getAnimexCharacters = async ({ animeId, limit } = {}) => {
   const node = await fetchAnimeNode(animeId);

@@ -1,7 +1,6 @@
 import { wrapController } from './_cache.js';
 import {
   getMiruroArt,
-  getMiruroArtists,
   getMiruroCharacters,
   getMiruroDetails,
   getMiruroEpisodes,
@@ -73,7 +72,6 @@ export const miruroAnimeController = animeController('anime', getMiruroDetails);
 export const miruroEpisodesController = animeController('episodes', getMiruroEpisodes);
 export const miruroSeasonsController = animeController('seasons', getMiruroSeasons);
 export const miruroCharactersController = animeController('characters', getMiruroCharacters);
-export const miruroArtistsController = animeController('artists', getMiruroArtists);
 export const miruroArtController = animeController('art', getMiruroArt);
 export const miruroIdsController = animeController('ids', getMiruroIds);
 export const miruroRecommendationsController = animeController('recommendations', getMiruroRecommendations);

@@ -23,7 +23,7 @@ export const getHianimeIds = async ({ animeId } = {}) => ({
 });
 
 // The search result that is the wanted title. Same-named titles are told apart by type.
-export const pickTitle = (results, { title, jname, type }) => {
+const pickTitle = (results, { title, jname, type }) => {
   const names = [title, jname].map(tidy).filter(Boolean);
   const same = results.filter((r) => [r.title, r.jname].some((name) => names.includes(tidy(name))));
   return same.find((r) => tidy(r.type) === tidy(type)) ?? same[0] ?? null;

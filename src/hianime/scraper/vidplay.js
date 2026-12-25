@@ -30,7 +30,7 @@ const unpackPacker = (code) => {
 };
 
 // Given decoded player JS, return the preferred stream URL (absolute).
-export const extractLinks = (decoded, embedUrl) => {
+const extractLinks = (decoded, embedUrl) => {
   const lm = decoded.match(/links\s*=\s*(\{[\s\S]*?\});/);
   if (!lm) return null;
   let links;

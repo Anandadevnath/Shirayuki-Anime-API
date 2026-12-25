@@ -1,7 +1,7 @@
 // Rankings that a provider has no page for are cut by score from many of its
 // listing pages. An entry is { card, score, ... }.
 
-export const RANKING_PAGE_SIZE = 30;
+const RANKING_PAGE_SIZE = 30;
 const LIST_TTL_MS = 6 * 60 * 60 * 1000;
 
 // Reads pages first..last, 5 at a time. `fetchPage(page)` returns the entries of one page.

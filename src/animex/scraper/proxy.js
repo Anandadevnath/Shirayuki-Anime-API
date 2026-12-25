@@ -28,7 +28,7 @@ export const noteDiscoveredHost = (urlStr) => {
   } catch {}
 };
 
-export const noteHostsFrom = (body, playlistUrl) => {
+const noteHostsFrom = (body, playlistUrl) => {
   for (const line of body.split('\n')) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) continue;

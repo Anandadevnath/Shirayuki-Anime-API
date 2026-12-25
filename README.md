@@ -109,7 +109,6 @@ Base URL: `http://localhost:4000/api/v2`
 | `/hianime/anime/:animeId/episodes` | Episode list with episode ids, plus titles where upstream has them |
 | `/hianime/anime/:animeId/seasons` | Franchise seasons |
 | `/hianime/anime/:animeId/characters?limit=` | Characters |
-| `/hianime/anime/:animeId/artists` | Staff |
 | `/hianime/anime/:animeId/art` | Studios/producers, characters with voice actors, lead company |
 | `/hianime/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
 | `/hianime/anime/:animeId/recommendations` | Similar anime |
@@ -135,7 +134,6 @@ The `id` of every anime is its slug-id (`one-piece-1`), ready to pass as `:anime
 | `/anikoto/anime/:animeId/episodes` | Episode list with episode ids, plus titles where upstream has them |
 | `/anikoto/anime/:animeId/seasons` | Franchise seasons |
 | `/anikoto/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
-| `/anikoto/anime/:animeId/artists` | Studios and producers |
 | `/anikoto/anime/:animeId/art?charLimit=24` | Studios/producers, characters with voice actors, lead company |
 | `/anikoto/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
 | `/anikoto/anime/:animeId/recommendations` | Similar anime |
@@ -153,7 +151,7 @@ The `id` of every anime is its slug (`naruto-eybxz`), ready to pass as `:animeId
 | `/animex` | Home — spotlight, trending, top airing, popular, latest episodes, upcoming |
 | `/animex/schedule` | Release calendar for the next 7 days (UTC), plus airing and upcoming titles |
 | `/animex/browse/:category?page=1` | `az-list`, `most-popular`, `most-favorite`, `recently-added`, `top-airing`, `upcoming`, `tv`, `movie`, `ova`, `ona`, `special` |
-| `/animex/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+), `overrated` (5.5–6.5, most popular first), `underrated` (TV, 7.5–8.5, best-known titles left out), `worst-rated` (TV under 5.5), `classics` (TV from 2005 or earlier, 7.5+), `most-watched` |
+| `/animex/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+), `overrated` (5.5–6.5, most popular first), `underrated` (TV, 7.5–8.5, best-known titles left out), `worst-rated` (TV under 5.5), `classics` (TV from 2005 or earlier, 7.5+) |
 | `/animex/genre/:genre?page=1` | Titles by genre (`action`, `slice-of-life`, …) |
 | `/animex/search?q=&page=1` | Keyword search (`q` optional — omit for full-catalog pagination) |
 | `/animex/search/suggestion?q=` | Suggestions |
@@ -161,7 +159,6 @@ The `id` of every anime is its slug (`naruto-eybxz`), ready to pass as `:animeId
 | `/animex/anime/:animeId/episodes` | Episode list with episode ids, plus titles where upstream has them |
 | `/animex/anime/:animeId/seasons` | Franchise series and movies |
 | `/animex/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
-| `/animex/anime/:animeId/artists` | Studios |
 | `/animex/anime/:animeId/art?charLimit=24` | Studios, characters with voice actors, lead company |
 | `/animex/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
 | `/animex/anime/:animeId/recommendations` | Similar anime |
@@ -177,7 +174,7 @@ The `id` of every anime is its slug (`naruto-eybxz`), ready to pass as `:animeId
 | `/reanime` | Home — spotlight, trending, top airing, popular, latest episodes, upcoming |
 | `/reanime/schedule` | Release calendar for the next 7 days (UTC), plus airing and upcoming titles |
 | `/reanime/browse/:category?page=1` | `most-popular`, `top-airing`, `upcoming`, `tv`, `movie`, `ova`, `ona`, `special` |
-| `/reanime/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+), `overrated` (5.5–6.5, among the 600 most popular titles), `underrated` (TV, 7.5–8.5, best-known titles left out), `worst-rated` (TV under 5.5, among the 2,000 most popular), `classics` (TV from 2005 or earlier, 7.5+), `most-watched` |
+| `/reanime/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+), `overrated` (5.5–6.5, among the 600 most popular titles), `underrated` (TV, 7.5–8.5, best-known titles left out), `worst-rated` (TV under 5.5, among the 2,000 most popular), `classics` (TV from 2005 or earlier, 7.5+) |
 | `/reanime/genre/:genre?page=1` | Titles by genre (`action`, `slice-of-life`, …) |
 | `/reanime/search?q=&format=&status=&season=&year=&genre=` | Keyword search with filters |
 | `/reanime/search/suggestion?q=` | Suggestions |
@@ -185,7 +182,6 @@ The `id` of every anime is its slug (`naruto-eybxz`), ready to pass as `:animeId
 | `/reanime/anime/:animeId/episodes` | Episode list with episode ids, plus titles where upstream has them |
 | `/reanime/anime/:animeId/seasons` | Franchise series and movies |
 | `/reanime/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
-| `/reanime/anime/:animeId/artists` | Studios and producers |
 | `/reanime/anime/:animeId/art?charLimit=24` | Studios and producers, characters with voice actors, lead company |
 | `/reanime/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
 | `/reanime/anime/:animeId/recommendations` | Similar anime |
@@ -201,7 +197,7 @@ The `id` of every anime is its slug (`naruto-eybxz`), ready to pass as `:animeId
 | `/anv` | Home — spotlight, trending, top airing, popular, latest episodes, upcoming |
 | `/anv/schedule` | Release calendar for the next 7 days (UTC), plus airing and upcoming titles |
 | `/anv/browse/:category?page=1` | `az-list`, `most-popular`, `top-airing`, `upcoming`, `tv`, `movie`, `ova`, `ona`, `special` |
-| `/anv/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+, among the 600 most popular titles), `overrated` (5.5–6.5, among the 600 most popular titles), `underrated` (TV, 7.5–8.5, best-known titles left out), `worst-rated` (TV under 5.5, lowest first), `classics` (TV from 2005 or earlier, 7.5+), `most-watched` |
+| `/anv/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+, among the 600 most popular titles), `overrated` (5.5–6.5, among the 600 most popular titles), `underrated` (TV, 7.5–8.5, best-known titles left out), `worst-rated` (TV under 5.5, lowest first), `classics` (TV from 2005 or earlier, 7.5+) |
 | `/anv/genre/:genre?page=1` | Titles by genre (`action`, `slice-of-life`, …) |
 | `/anv/search?q=&page=1` | Keyword search |
 | `/anv/search/suggestion?q=` | Suggestions |
@@ -209,7 +205,6 @@ The `id` of every anime is its slug (`naruto-eybxz`), ready to pass as `:animeId
 | `/anv/anime/:animeId/episodes` | Episode list with episode ids, plus titles where upstream has them |
 | `/anv/anime/:animeId/seasons` | Franchise series and movies |
 | `/anv/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
-| `/anv/anime/:animeId/artists` | Studios |
 | `/anv/anime/:animeId/art?charLimit=24` | Studios, characters with voice actors, lead company |
 | `/anv/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
 | `/anv/anime/:animeId/recommendations` | Similar anime |
@@ -227,7 +222,7 @@ Anime ids are the site's own short codes (`kryiqaEgBJ`) and are case-sensitive.
 | `/anikage` | Home — spotlight, trending, top airing, popular, most viewed (day and week), latest episodes, upcoming |
 | `/anikage/schedule` | Release calendar for the next 7 days (UTC), plus airing and upcoming titles |
 | `/anikage/browse/:category?page=1` | `az-list`, `most-popular`, `top-airing`, `upcoming`, `tv`, `movie`, `ova`, `ona`, `special` |
-| `/anikage/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+), `overrated` (5.5–6.5, among the 600 most popular titles), `underrated` (TV, 7.5–8.5, best-known titles left out), `worst-rated` (TV under 5.5, lowest first), `classics` (TV from 2005 or earlier, 7.5+), `most-watched` |
+| `/anikage/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+), `overrated` (5.5–6.5, among the 600 most popular titles), `underrated` (TV, 7.5–8.5, best-known titles left out), `worst-rated` (TV under 5.5, lowest first), `classics` (TV from 2005 or earlier, 7.5+) |
 | `/anikage/genre/:genre?page=1` | Titles by genre (`action`, `slice-of-life`, …) |
 | `/anikage/search?q=&page=1` | Keyword search |
 | `/anikage/search/suggestion?q=` | Suggestions |
@@ -235,7 +230,6 @@ Anime ids are the site's own short codes (`kryiqaEgBJ`) and are case-sensitive.
 | `/anikage/anime/:animeId/episodes` | Episode list with episode ids and titles |
 | `/anikage/anime/:animeId/seasons` | Franchise series and movies in watch order |
 | `/anikage/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
-| `/anikage/anime/:animeId/artists` | Studios and producers |
 | `/anikage/anime/:animeId/art?charLimit=24` | Studios/producers, characters with voice actors, lead company |
 | `/anikage/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
 | `/anikage/anime/:animeId/recommendations` | Similar anime |
@@ -255,7 +249,7 @@ and gives it), and one request can go at most 20 pages past the last page that w
 | `/miruro` | Home — spotlight, trending, top airing, popular, latest episodes, upcoming |
 | `/miruro/schedule` | Release calendar for the next 7 days (UTC), plus airing and upcoming titles |
 | `/miruro/browse/:category?page=1` | `az-list`, `most-popular`, `top-airing`, `upcoming`, `tv`, `movie`, `ova`, `ona`, `special` |
-| `/miruro/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+), `overrated` (5.5–6.4), `underrated` (TV, 7.5–8.4, best-known titles left out; the first call takes about 15 seconds), `worst-rated` (TV under 5.5, lowest first), `classics` (TV from 2005 or earlier, 7.5+), `most-watched` |
+| `/miruro/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+), `overrated` (5.5–6.4), `underrated` (TV, 7.5–8.4, best-known titles left out; the first call takes about 15 seconds), `worst-rated` (TV under 5.5, lowest first), `classics` (TV from 2005 or earlier, 7.5+) |
 | `/miruro/genre/:genre?page=1` | Titles by genre (`action`, `slice-of-life`, …) |
 | `/miruro/search?q=&page=1` | Keyword search |
 | `/miruro/search/suggestion?q=` | Suggestions |
@@ -263,7 +257,6 @@ and gives it), and one request can go at most 20 pages past the last page that w
 | `/miruro/anime/:animeId/episodes` | Episode list with episode ids and titles |
 | `/miruro/anime/:animeId/seasons` | Franchise series and movies in release order |
 | `/miruro/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
-| `/miruro/anime/:animeId/artists` | Studios and producers |
 | `/miruro/anime/:animeId/art?charLimit=24` | Studios/producers, characters with voice actors, lead company |
 | `/miruro/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
 | `/miruro/anime/:animeId/recommendations` | Similar anime |

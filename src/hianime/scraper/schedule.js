@@ -39,7 +39,7 @@ const lower = (v) => String(v || '').toLowerCase();
 
 // "Dec 1, 2026 to ?" → { premiereDate: Date|null, notYetAired: bool }
 // "Not yet aired" → { premiereDate: null, notYetAired: true }
-export const parseAiredRange = (raw) => {
+const parseAiredRange = (raw) => {
   const text = String(raw || '').trim();
   if (!text) return { premiereDate: null, notYetAired: false };
   if (/not yet aired/i.test(text)) return { premiereDate: null, notYetAired: true };
@@ -51,17 +51,17 @@ export const parseAiredRange = (raw) => {
 };
 
 // Monday-indexed weekday name for a date; null if unparseable.
-export const toWeekday = (date) => {
+const toWeekday = (date) => {
   const d = date instanceof Date ? date : new Date(`${String(date)} 00:00:00`);
   if (!d || Number.isNaN(d.getTime())) return null;
   return DAY_NAMES[(d.getDay() + 6) % 7];
 };
 
-export const isoDate = (d) => (d instanceof Date && !Number.isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : null);
+const isoDate = (d) => (d instanceof Date && !Number.isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : null);
 
 // UTC-safe weekday name for a bare "YYYY-MM-DD" (avoids server-local timezone
 // drift flipping a day). Returns a DAY_NAMES value or null.
-export const weekdayFromIso = (iso) => {
+const weekdayFromIso = (iso) => {
   const [y, m, d] = String(iso || '').split('-').map(Number);
   if (!y || !m || !d) return null;
   return DAY_NAMES[(new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7];
@@ -109,7 +109,7 @@ const pickScheduleDates = (widgetHtml) => {
 
 // Build the real weekday calendar from the theme schedule endpoint, enriching
 // each slot with poster/type from the card pool (matched by id).
-export const buildRealWeek = async ({ targets, metaById, metaByNumId }) => {
+const buildRealWeek = async ({ targets, metaById, metaByNumId }) => {
   const dayResults = await Promise.all(
     targets.map(async (date) => {
       const res = await themeGet(`/schedule/day?tzOffset=0&date=${date}`, `${HIANIME_BASE_URL}/home`);

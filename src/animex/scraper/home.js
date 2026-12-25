@@ -101,7 +101,6 @@ const CATEGORIES = new Map([
   ['underrated', { filter: { ...TV, averageScoreMin: 75, averageScoreMax: 84, popularityMax: 60000 } }],
   ['worst-rated', { filter: { ...TV, averageScoreMin: 1, averageScoreMax: 54 } }],
   ['classics', { filter: { ...TV, averageScoreMin: 75, seasonYearMax: 2005 } }],
-  ['most-watched', {}],
 ]);
 
 export const getAnimexBrowse = async ({ category, page } = {}) => {

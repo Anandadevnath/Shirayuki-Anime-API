@@ -2,53 +2,6 @@
 // The endpoint catalog below is the single source of truth — it renders the
 // HTML and also backs /endpoints.json.
 
-// Build the standard provider surface (listings + search + discover + streaming).
-const fullProvider = ({ id, name, accent, source, anime, epId, server }) => {
-  const b = `/api/v2/${id}`;
-  const listings = [
-    { label: 'Home', path: `${b}/home`, desc: 'Spotlight, trending, popular, top-airing & seasonal rows.' },
-    { label: 'A–Z list', path: `${b}/azlist/A?page=1`, desc: 'Full catalogue grid, paginated.' },
-    { label: 'Anime details', path: `${b}/anime/${anime}`, desc: 'Synopsis, score, studios, characters, relations.' },
-    { label: 'Episodes', path: `${b}/anime/${anime}/episodes`, desc: 'Episode list with titles, fillers & air dates.' },
-  ];
-  return {
-    id,
-    name,
-    accent,
-    source,
-    groups: [
-      {
-        title: 'Listings',
-        items: listings,
-      },
-      {
-        title: 'Search',
-        items: [
-          { label: 'Search', path: `${b}/search?q=naruto&page=1`, desc: 'Keyword search.' },
-          { label: 'Advanced search', path: `${b}/search/advanced?q=naruto&type=tv&genres=action&page=1`, desc: 'Filter by type, genre, season, year, status, sort.' },
-          { label: 'Suggestions', path: `${b}/search/suggestion?q=naruto`, desc: 'Autocomplete suggestions.' },
-        ],
-      },
-      {
-        title: 'Discover',
-        items: [
-          { label: 'Producer', path: `${b}/producer/toei-animation?page=1`, desc: 'Titles by studio / producer.' },
-          { label: 'Genre', path: `${b}/genre/action?page=1`, desc: 'Titles by genre.' },
-          { label: 'Category', path: `${b}/category/most-popular?page=1`, desc: 'Curated categories (most-popular, etc.).' },
-          { label: 'Schedule', path: `${b}/schedule`, desc: 'Weekly release calendar: weekday-premiere buckets, upcoming premieres (date-sorted) and currently airing.' },
-        ],
-      },
-      {
-        title: 'Streaming',
-        items: [
-          { label: 'Episode servers', path: `${b}/episode/servers?animeEpisodeId=${epId}&ep=1`, desc: 'Available sub/dub servers for an episode.' },
-          { label: 'Episode sources', path: `${b}/episode/sources?animeEpisodeId=${epId}&ep=1&server=${server}&category=sub`, desc: 'Playable m3u8 + subtitle tracks, intro/outro.' },
-        ],
-      },
-    ],
-  };
-};
-
 export const API_CATALOG = {
   name: 'Shirayuki Anime API',
   tagline: 'A unified anime API across multiple providers — listings, search, metadata & HLS streaming.',
@@ -118,7 +71,6 @@ export const API_CATALOG = {
             { label: 'Episodes', path: '/api/v2/anikoto/anime/naruto-eybxz/episodes', desc: 'Full episode list with episode ids, plus titles where upstream has them.' },
             { label: 'Seasons', path: '/api/v2/anikoto/anime/that-time-i-got-reincarnated-as-a-slime-season-4-0u851/seasons', desc: 'Franchise seasons and movies in order.' },
             { label: 'Characters', path: '/api/v2/anikoto/anime/naruto-eybxz/characters?limit=24', desc: 'Characters with voice actors, from AniList.' },
-            { label: 'Artists', path: '/api/v2/anikoto/anime/naruto-eybxz/artists', desc: 'Studios & producers.' },
             { label: 'Art', path: '/api/v2/anikoto/anime/naruto-eybxz/art', desc: 'Studios/producers, characters with voice actors & lead company.' },
             { label: 'External IDs', path: '/api/v2/anikoto/anime/naruto-eybxz/ids', desc: 'MAL, AniList, Kitsu, TMDB & IMDb ids.' },
             { label: 'Recommendations', path: '/api/v2/anikoto/anime/naruto-eybxz/recommendations', desc: 'Similar anime.' },
@@ -168,7 +120,6 @@ export const API_CATALOG = {
             { label: 'Genre', path: '/api/v2/animex/genre/action?page=1', desc: 'Titles by genre.' },
             { label: 'Seasons', path: '/api/v2/animex/anime/naruto-20/seasons', desc: 'Franchise series and movies in order.' },
             { label: 'Characters', path: '/api/v2/animex/anime/naruto-20/characters?limit=24', desc: 'Characters with voice actors, from AniList.' },
-            { label: 'Artists', path: '/api/v2/animex/anime/naruto-20/artists', desc: 'Studios & producers.' },
             { label: 'Art', path: '/api/v2/animex/anime/naruto-20/art', desc: 'Studios/producers, characters with voice actors & lead company.' },
             { label: 'External IDs', path: '/api/v2/animex/anime/naruto-20/ids', desc: 'MAL, AniList, Kitsu, TMDB & IMDb ids.' },
             { label: 'Recommendations', path: '/api/v2/animex/anime/naruto-20/recommendations', desc: 'Similar anime.' },
@@ -182,7 +133,6 @@ export const API_CATALOG = {
             { label: 'Underrated', path: '/api/v2/animex/browse/underrated?page=1', desc: 'TV series scored 7.5 to 8.5, best-known titles left out.' },
             { label: 'Worst rated', path: '/api/v2/animex/browse/worst-rated?page=1', desc: 'TV series scored under 5.5.' },
             { label: 'Classics', path: '/api/v2/animex/browse/classics?page=1', desc: 'TV series from 2005 or earlier scored 7.5 and up.' },
-            { label: 'Most watched', path: '/api/v2/animex/browse/most-watched?page=1', desc: 'Most popular titles on the site.' },
           ],
         },
         {
@@ -218,7 +168,6 @@ export const API_CATALOG = {
             { label: 'Genre', path: '/api/v2/reanime/genre/action?page=1', desc: 'Titles by genre.' },
             { label: 'Seasons', path: '/api/v2/reanime/anime/naruto-bjfend/seasons', desc: 'Franchise series and movies in order.' },
             { label: 'Characters', path: '/api/v2/reanime/anime/naruto-bjfend/characters?limit=24', desc: 'Characters with voice actors, from AniList.' },
-            { label: 'Artists', path: '/api/v2/reanime/anime/naruto-bjfend/artists', desc: 'Studios & producers.' },
             { label: 'Art', path: '/api/v2/reanime/anime/naruto-bjfend/art', desc: 'Studios/producers, characters with voice actors & lead company.' },
             { label: 'External IDs', path: '/api/v2/reanime/anime/naruto-bjfend/ids', desc: 'MAL, AniList, Kitsu, TMDB & IMDb ids.' },
             { label: 'Recommendations', path: '/api/v2/reanime/anime/naruto-bjfend/recommendations', desc: 'Similar anime.' },
@@ -232,7 +181,6 @@ export const API_CATALOG = {
             { label: 'Underrated', path: '/api/v2/reanime/browse/underrated?page=1', desc: 'TV series scored 7.5 to 8.5, best-known titles left out.' },
             { label: 'Worst rated', path: '/api/v2/reanime/browse/worst-rated?page=1', desc: 'TV series scored under 5.5.' },
             { label: 'Classics', path: '/api/v2/reanime/browse/classics?page=1', desc: 'TV series from 2005 or earlier scored 7.5 and up.' },
-            { label: 'Most watched', path: '/api/v2/reanime/browse/most-watched?page=1', desc: 'Most popular titles on the site.' },
           ],
         },
         {
@@ -269,7 +217,6 @@ export const API_CATALOG = {
             { label: 'Genre', path: '/api/v2/anv/genre/action?page=1', desc: 'Titles by genre.' },
             { label: 'Seasons', path: '/api/v2/anv/anime/naruto-eybxz/seasons', desc: 'Franchise series and movies in order.' },
             { label: 'Characters', path: '/api/v2/anv/anime/naruto-eybxz/characters?limit=24', desc: 'Characters with voice actors, from AniList.' },
-            { label: 'Artists', path: '/api/v2/anv/anime/naruto-eybxz/artists', desc: 'Studios & producers.' },
             { label: 'Art', path: '/api/v2/anv/anime/naruto-eybxz/art', desc: 'Studios/producers, characters with voice actors & lead company.' },
             { label: 'External IDs', path: '/api/v2/anv/anime/naruto-eybxz/ids', desc: 'MAL, AniList, Kitsu, TMDB & IMDb ids.' },
             { label: 'Recommendations', path: '/api/v2/anv/anime/naruto-eybxz/recommendations', desc: 'Similar anime.' },
@@ -283,7 +230,6 @@ export const API_CATALOG = {
             { label: 'Underrated', path: '/api/v2/anv/browse/underrated?page=1', desc: 'TV series scored 7.5 to 8.5, best-known titles left out.' },
             { label: 'Worst rated', path: '/api/v2/anv/browse/worst-rated?page=1', desc: 'TV series scored under 5.5.' },
             { label: 'Classics', path: '/api/v2/anv/browse/classics?page=1', desc: 'TV series from 2005 or earlier scored 7.5 and up.' },
-            { label: 'Most watched', path: '/api/v2/anv/browse/most-watched?page=1', desc: 'Most popular titles on the site.' },
           ],
         },
         {
@@ -319,7 +265,6 @@ export const API_CATALOG = {
             { label: 'Genre', path: '/api/v2/anikage/genre/action?page=1', desc: 'Titles by genre.' },
             { label: 'Seasons', path: '/api/v2/anikage/anime/kryiqaEgBJ/seasons', desc: 'Franchise series and movies in order.' },
             { label: 'Characters', path: '/api/v2/anikage/anime/kryiqaEgBJ/characters?limit=24', desc: 'Characters with voice actors, from AniList.' },
-            { label: 'Artists', path: '/api/v2/anikage/anime/kryiqaEgBJ/artists', desc: 'Studios & producers.' },
             { label: 'Art', path: '/api/v2/anikage/anime/kryiqaEgBJ/art', desc: 'Studios/producers, characters with voice actors & lead company.' },
             { label: 'External IDs', path: '/api/v2/anikage/anime/kryiqaEgBJ/ids', desc: 'MAL, AniList, Kitsu, TMDB & IMDb ids.' },
             { label: 'Recommendations', path: '/api/v2/anikage/anime/kryiqaEgBJ/recommendations', desc: 'Similar anime.' },
@@ -333,7 +278,6 @@ export const API_CATALOG = {
             { label: 'Underrated', path: '/api/v2/anikage/browse/underrated?page=1', desc: 'TV series scored 7.5 to 8.5, best-known titles left out.' },
             { label: 'Worst rated', path: '/api/v2/anikage/browse/worst-rated?page=1', desc: 'TV series scored under 5.5.' },
             { label: 'Classics', path: '/api/v2/anikage/browse/classics?page=1', desc: 'TV series from 2005 or earlier scored 7.5 and up.' },
-            { label: 'Most watched', path: '/api/v2/anikage/browse/most-watched?page=1', desc: 'Most popular titles on the site.' },
           ],
         },
         {
@@ -369,7 +313,6 @@ export const API_CATALOG = {
             { label: 'Genre', path: '/api/v2/miruro/genre/action?page=1', desc: 'Titles by genre.' },
             { label: 'Seasons', path: '/api/v2/miruro/anime/154587/seasons', desc: 'Franchise series and movies in order.' },
             { label: 'Characters', path: '/api/v2/miruro/anime/154587/characters?limit=24', desc: 'Characters with voice actors, from AniList.' },
-            { label: 'Artists', path: '/api/v2/miruro/anime/154587/artists', desc: 'Studios & producers.' },
             { label: 'Art', path: '/api/v2/miruro/anime/154587/art', desc: 'Studios/producers, characters with voice actors & lead company.' },
             { label: 'External IDs', path: '/api/v2/miruro/anime/154587/ids', desc: 'MAL, AniList, Kitsu, TMDB & IMDb ids.' },
             { label: 'Recommendations', path: '/api/v2/miruro/anime/154587/recommendations', desc: 'Similar anime.' },
@@ -383,7 +326,6 @@ export const API_CATALOG = {
             { label: 'Underrated', path: '/api/v2/miruro/browse/underrated?page=1', desc: 'TV series scored 7.5 to 8.4, best-known titles left out. The first call takes about 15s.' },
             { label: 'Worst rated', path: '/api/v2/miruro/browse/worst-rated?page=1', desc: 'TV series scored under 5.5.' },
             { label: 'Classics', path: '/api/v2/miruro/browse/classics?page=1', desc: 'TV series from 2005 or earlier scored 7.5 and up.' },
-            { label: 'Most watched', path: '/api/v2/miruro/browse/most-watched?page=1', desc: 'Most popular titles on the site.' },
           ],
         },
         {

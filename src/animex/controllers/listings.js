@@ -5,7 +5,6 @@ import { getAnimexSchedule } from '../scraper/schedule.js';
 import {
   getAnimexAnimeDetails,
   getAnimexArt,
-  getAnimexArtists,
   getAnimexCharacters,
   getAnimexEpisodes,
   getAnimexSeasons,
@@ -61,11 +60,6 @@ export const animexSeasonsController = wrapController({
 export const animexCharactersController = wrapController({
   cacheKey: (c) => `characters:${c.req.param('animeId')}:${c.req.query('limit') || ''}`,
   handler: (c) => getAnimexCharacters({ animeId: c.req.param('animeId'), limit: c.req.query('limit') }),
-});
-
-export const animexArtistsController = wrapController({
-  cacheKey: (c) => `artists:${c.req.param('animeId')}`,
-  handler: (c) => getAnimexArtists({ animeId: c.req.param('animeId') }),
 });
 
 export const animexArtController = wrapController({

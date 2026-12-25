@@ -83,7 +83,6 @@ const CATEGORIES = new Map([
   ['ona', { format: 'ONA' }],
   ['special', { format: 'SPECIAL' }],
   ['top-rated', { min_score: 85 }],
-  ['most-watched', {}],
 ]);
 
 // Upstream has no upper score limit, so these are cut by the score on each card

@@ -178,15 +178,10 @@ export const getAnikotoEpisodes = async ({ animeId } = {}) => {
   };
 };
 
-// Studios and producers, in the shape of hianime /anime/:animeId/artists.
+// Studios and producers, in the shape of hianime /anime/:animeId/art.
 export const parseArtists = ($) => {
   const { Studios, Producers } = parseAnimeDetails($).detailRows;
   const studios = toArray(Studios).map((name) => ({ name, kind: 'studio' }));
   const producers = toArray(Producers).map((name) => ({ name, kind: 'producer' }));
   return { artists: [...studios, ...producers], company: studios[0] ?? null };
-};
-
-export const getAnikotoArtists = async ({ animeId } = {}) => {
-  const { url, $ } = await fetchWatchPage(animeId);
-  return { source: url, ...parseArtists($) };
 };

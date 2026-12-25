@@ -46,7 +46,7 @@ export const scraplingFetch = (request = {}) =>
       child.stdout.on("data", (d) => (stdout += d));
       child.stderr.on("data", (d) => (stderr += d));
 
-      child.on("error", (err) => {
+      child.on("error", () => {
         // python binary not found / not executable -> try next candidate
         spawnIt(remaining.slice(1));
       });
@@ -77,5 +77,3 @@ export const scraplingFetch = (request = {}) =>
 
     spawnIt(pythonCandidates);
   });
-
-export default scraplingFetch;

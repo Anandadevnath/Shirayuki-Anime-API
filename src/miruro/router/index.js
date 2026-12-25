@@ -10,7 +10,6 @@ import {
   miruroEpisodesController,
   miruroSeasonsController,
   miruroCharactersController,
-  miruroArtistsController,
   miruroArtController,
   miruroIdsController,
   miruroRecommendationsController,
@@ -32,7 +31,6 @@ router.get('/anime/:animeId', miruroAnimeController);
 router.get('/anime/:animeId/episodes', miruroEpisodesController);
 router.get('/anime/:animeId/seasons', miruroSeasonsController);
 router.get('/anime/:animeId/characters', miruroCharactersController);
-router.get('/anime/:animeId/artists', miruroArtistsController);
 router.get('/anime/:animeId/art', miruroArtController);
 router.get('/anime/:animeId/ids', miruroIdsController);
 router.get('/anime/:animeId/recommendations', miruroRecommendationsController);

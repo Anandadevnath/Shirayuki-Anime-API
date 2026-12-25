@@ -53,7 +53,7 @@ const readStringField = (haystack, name) => {
 // The embed config carries soft subtitles as a JS-literal array:
 //   subtitles:[{url:"…",language:"English",format:"ass",default:true},…]
 // Hardsub servers (e.g. HD-1) expose `subtitles:[]`. Map to the hianime track shape.
-export const parseSubtitles = (html) => {
+const parseSubtitles = (html) => {
   // Match whole {...} entries: labels can contain `]` (e.g. "Full Subtitles [9volt]").
   const list = (String(html).match(/subtitles:\[((?:\{[^{}]*\},?)*)\]/) || [])[1] || '';
   return [...list.matchAll(/\{([^{}]*)\}/g)]
@@ -67,7 +67,7 @@ export const parseSubtitles = (html) => {
     .filter((t) => t.file && /^https?:\/\//i.test(t.file));
 };
 
-export const readEmbedPayload = async (embedUrl) => {
+const readEmbedPayload = async (embedUrl) => {
   const { data } = await axios.get(embedUrl, {
     proxy: false,
     timeout: 20000,

@@ -10,7 +10,6 @@ import {
   anikotoGenreController,
   anikotoSeasonsController,
   anikotoCharactersController,
-  anikotoArtistsController,
   anikotoArtController,
   anikotoIdsController,
   anikotoRecommendationsController,
@@ -27,7 +26,6 @@ router.get('/anime/:animeId', anikotoAnimeController);
 router.get('/anime/:animeId/episodes', anikotoEpisodesController);
 router.get('/anime/:animeId/seasons', anikotoSeasonsController);
 router.get('/anime/:animeId/characters', anikotoCharactersController);
-router.get('/anime/:animeId/artists', anikotoArtistsController);
 router.get('/anime/:animeId/art', anikotoArtController);
 router.get('/anime/:animeId/ids', anikotoIdsController);
 router.get('/anime/:animeId/recommendations', anikotoRecommendationsController);

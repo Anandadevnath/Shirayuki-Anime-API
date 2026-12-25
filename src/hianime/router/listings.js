@@ -10,7 +10,6 @@ import {
   hianimeEpisodesController,
   hianimeSeasonsController,
   hianimeCharactersController,
-  hianimeArtistsController,
   hianimeArtController,
   hianimeIdsController,
   hianimeRecommendationsController,
@@ -27,7 +26,6 @@ router.get('/anime/:animeId', hianimeAnimeController);
 router.get('/anime/:animeId/episodes', hianimeEpisodesController);
 router.get('/anime/:animeId/seasons', hianimeSeasonsController);
 router.get('/anime/:animeId/characters', hianimeCharactersController);
-router.get('/anime/:animeId/artists', hianimeArtistsController);
 router.get('/anime/:animeId/art', hianimeArtController);
 router.get('/anime/:animeId/ids', hianimeIdsController);
 router.get('/anime/:animeId/recommendations', hianimeRecommendationsController);

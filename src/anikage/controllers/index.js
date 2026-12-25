@@ -1,7 +1,6 @@
 import { wrapController } from './_cache.js';
 import {
   getAnikageArt,
-  getAnikageArtists,
   getAnikageCharacters,
   getAnikageDetails,
   getAnikageEpisodes,
@@ -73,7 +72,6 @@ export const anikageAnimeController = animeController('anime', getAnikageDetails
 export const anikageEpisodesController = animeController('episodes', getAnikageEpisodes);
 export const anikageSeasonsController = animeController('seasons', getAnikageSeasons);
 export const anikageCharactersController = animeController('characters', getAnikageCharacters);
-export const anikageArtistsController = animeController('artists', getAnikageArtists);
 export const anikageArtController = animeController('art', getAnikageArt);
 export const anikageIdsController = animeController('ids', getAnikageIds);
 export const anikageRecommendationsController = animeController('recommendations', getAnikageRecommendations);

@@ -116,9 +116,8 @@ export const getHianimeAnimeDetails = async ({ animeId } = {}) => {
   };
 };
 
-// Episode list via the ajax endpoint. Callers pass either the anime slug-id
-// (resolves episodeId list fresh) or a raw episodeId to confirm episode number.
-export const getHianimeEpisodes = async ({ animeId, episodeId } = {}) => {
+// Episode list via the ajax endpoint.
+export const getHianimeEpisodes = async ({ animeId } = {}) => {
   const raw = String(animeId || '').trim();
   if (!raw) {
     const err = new Error('animeId path parameter is required (e.g. one-piece-8719)');

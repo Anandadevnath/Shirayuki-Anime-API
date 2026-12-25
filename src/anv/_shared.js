@@ -3,7 +3,6 @@ import { scraplingFetch } from '../scrapling/index.js';
 import { DEFAULT_UA } from '../hianime/scraper/_shared.js';
 
 export const ANV_BASE_URL = 'https://anv.to';
-export { DEFAULT_UA };
 
 // anv gates /api/episode and every /stream/* URL on an httpOnly cookie that its
 // front-end JS obtains. Plain HTTP (even with TLS impersonation) gets a 403, so we

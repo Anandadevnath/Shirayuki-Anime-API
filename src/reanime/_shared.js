@@ -1,14 +1,14 @@
 import { axios } from '../utils/scrapper-deps.js';
 
 export const REANIME_BASE_URL = 'https://reanime.cz';
-export const REANIME_API = `${REANIME_BASE_URL}/api/v1`;
+const REANIME_API = `${REANIME_BASE_URL}/api/v1`;
 // The flix server list lives outside /api/v1 and is keyed by anilist id + episode.
-export const REANIME_FLIX_URL = `${REANIME_BASE_URL}/api/flix`;
+const REANIME_FLIX_URL = `${REANIME_BASE_URL}/api/flix`;
 
 export const DEFAULT_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
 
-export const CDN_REFERER = `${REANIME_BASE_URL}/`;
+const CDN_REFERER = `${REANIME_BASE_URL}/`;
 
 // The reanime API is a plain public JSON API: no auth, no Origin/CSRF checks.
 // `proxy: false` avoids env-proxy interference (same as the other providers).

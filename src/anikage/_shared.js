@@ -5,7 +5,7 @@ import { DEFAULT_UA } from '../hianime/scraper/_shared.js';
 
 export const ANIKAGE_BASE_URL = 'https://anikage.cc';
 // Media proxy of the site (PUBLIC_PROXY_URL in anikage.cc/_app/env.js).
-export const ANIKAGE_MEDIA_URL = 'https://og.bakayaro.live';
+const ANIKAGE_MEDIA_URL = 'https://og.bakayaro.live';
 
 // The media host answers 403 "forbidden origin" without one of these two.
 const HEADERS = { 'User-Agent': DEFAULT_UA, Origin: ANIKAGE_BASE_URL, Referer: `${ANIKAGE_BASE_URL}/` };

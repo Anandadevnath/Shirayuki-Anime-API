@@ -116,11 +116,6 @@ export const getReanimeCharacters = async ({ animeId, limit } = {}) => {
   return { id: details.animeId, ...(await fetchCast({ id: anilistId }, limit)) };
 };
 
-export const getReanimeArtists = async ({ animeId } = {}) => {
-  const { studios, producers } = artistsOf((await fetchReanimeAnime(animeId)).raw);
-  return toArtists(studios, producers);
-};
-
 export const getReanimeArt = async ({ animeId, charactersLimit = 24 } = {}) => {
   const { raw, anilistId } = await fetchReanimeAnime(animeId);
   const { id, title } = mapAnimeCard(raw);

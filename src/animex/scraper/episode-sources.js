@@ -21,7 +21,7 @@ const findChapters = (chapters = []) => {
 };
 
 // Fetch raw sources for (internalId, epNum, category, providerId).
-export const fetchAnimexSources = async ({ internalId, epNum, category, providerId }) => {
+const fetchAnimexSources = async ({ internalId, epNum, category, providerId }) => {
   const { data } = await axios.get(`${ANIMEX_PP_BASE_URL}/rest/api/sources`, {
     proxy: false,
     timeout: 20000,

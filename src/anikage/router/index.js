@@ -10,7 +10,6 @@ import {
   anikageEpisodesController,
   anikageSeasonsController,
   anikageCharactersController,
-  anikageArtistsController,
   anikageArtController,
   anikageIdsController,
   anikageRecommendationsController,
@@ -32,7 +31,6 @@ router.get('/anime/:animeId', anikageAnimeController);
 router.get('/anime/:animeId/episodes', anikageEpisodesController);
 router.get('/anime/:animeId/seasons', anikageSeasonsController);
 router.get('/anime/:animeId/characters', anikageCharactersController);
-router.get('/anime/:animeId/artists', anikageArtistsController);
 router.get('/anime/:animeId/art', anikageArtController);
 router.get('/anime/:animeId/ids', anikageIdsController);
 router.get('/anime/:animeId/recommendations', anikageRecommendationsController);

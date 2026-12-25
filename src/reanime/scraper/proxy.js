@@ -75,7 +75,7 @@ const rewritePlaylist = (body, playlistUrl, referer, basePath, key = '') => {
 // Flixcloud serves sub and dub as one master with alternate audio renditions
 // (jpn DEFAULT=YES, eng DEFAULT=NO). Make `language` the default so players pick
 // it. No-op when the master has no rendition in that language.
-export const selectDefaultAudio = (body, language) => {
+const selectDefaultAudio = (body, language) => {
   const lang = String(language || '').toLowerCase();
   const isAudio = (line) => /^#EXT-X-MEDIA:/i.test(line) && /TYPE=AUDIO/i.test(line);
   const langOf = (line) => (line.match(/LANGUAGE="([^"]*)"/i)?.[1] || '').toLowerCase();

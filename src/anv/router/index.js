@@ -10,7 +10,6 @@ import {
   anvEpisodesController,
   anvSeasonsController,
   anvCharactersController,
-  anvArtistsController,
   anvArtController,
   anvIdsController,
   anvRecommendationsController,
@@ -32,7 +31,6 @@ router.get('/anime/:animeId', anvAnimeController);
 router.get('/anime/:animeId/episodes', anvEpisodesController);
 router.get('/anime/:animeId/seasons', anvSeasonsController);
 router.get('/anime/:animeId/characters', anvCharactersController);
-router.get('/anime/:animeId/artists', anvArtistsController);
 router.get('/anime/:animeId/art', anvArtController);
 router.get('/anime/:animeId/ids', anvIdsController);
 router.get('/anime/:animeId/recommendations', anvRecommendationsController);

@@ -9,7 +9,6 @@ import {
   reanimeAnimeController,
   reanimeEpisodesController,
   reanimeCharactersController,
-  reanimeArtistsController,
   reanimeArtController,
   reanimeIdsController,
   reanimeRecommendationsController,
@@ -27,7 +26,6 @@ router.get('/anime/:animeId', reanimeAnimeController);
 router.get('/anime/:animeId/episodes', reanimeEpisodesController);
 router.get('/anime/:animeId/seasons', reanimeSeasonsController);
 router.get('/anime/:animeId/characters', reanimeCharactersController);
-router.get('/anime/:animeId/artists', reanimeArtistsController);
 router.get('/anime/:animeId/art', reanimeArtController);
 router.get('/anime/:animeId/ids', reanimeIdsController);
 router.get('/anime/:animeId/recommendations', reanimeRecommendationsController);

@@ -91,11 +91,6 @@ export const getAnikageCharacters = async ({ animeId, limit }) => {
   return { id: slug, ...(await fetchCast({ id: anilistId }, limit)) };
 };
 
-export const getAnikageArtists = async ({ animeId }) => {
-  const { studios, producers } = artistsOf(await fetchAnikageAnime(animeId));
-  return toArtists(studios, producers);
-};
-
 export const getAnikageArt = async ({ animeId, charactersLimit = 24 }) => {
   const anime = await fetchAnikageAnime(animeId);
   const { id, title } = mapMedia(anime);

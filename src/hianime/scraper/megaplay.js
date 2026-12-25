@@ -21,7 +21,7 @@ const IV = toKeyBytes(AES_IV_SEED, 16);
 const fromBase64Url = (value) =>
   Buffer.from(String(value).replace(/-/g, '+').replace(/_/g, '/'), 'base64');
 
-export const decryptPayload = (enc) => {
+const decryptPayload = (enc) => {
   const decipher = crypto.createDecipheriv('aes-256-cbc', KEY, IV);
   const plain = Buffer.concat([decipher.update(fromBase64Url(enc)), decipher.final()]);
   return JSON.parse(plain.toString('utf8'));

@@ -83,7 +83,6 @@ const CATEGORIES = new Map([
   ['ova', { format: 'OVA' }],
   ['ona', { format: 'ONA' }],
   ['special', { format: 'SPECIAL' }],
-  ['most-watched', {}],
 ]);
 
 // Upstream cannot filter by score, and its score sort puts new titles with few
@@ -225,8 +224,6 @@ export const getAnvEpisodes = async ({ animeId }) => {
 
 // anv has no franchise data, but it uses anikoto's slugs as ids.
 export const getAnvSeasons = async ({ animeId }) => getAnikotoSeasons({ animeId: (await getAnvAnime(animeId)).id });
-
-export const getAnvArtists = async ({ animeId }) => toArtists(studiosOf((await getAnvAnime(animeId)).media));
 
 export const getAnvCharacters = async ({ animeId, limit }) => {
   const { id, malId } = await getAnvAnime(animeId);
