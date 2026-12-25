@@ -48,9 +48,13 @@ const dateLabel = ({ year, month, day }) => {
   return day ? `${name} ${day}, ${year}` : `${name} ${year}`;
 };
 
-// "Oct 3, 2002 to Feb 8, 2007", or "Oct 20, 1999 to ?" while the show still airs.
-export const airedLabel = (start, end) =>
-  start?.year ? `${dateLabel(start)} to ${end?.year ? dateLabel(end) : '?'}` : null;
+// "Oct 3, 2002 to Feb 8, 2007", or "Oct 20, 1999 to ?" while the show still airs. A finished show
+// whose end is unknown gets its start only.
+export const airedLabel = (start, end, finished = false) => {
+  if (!start?.year) return null;
+  if (finished && !end?.year) return dateLabel(start);
+  return `${dateLabel(start)} to ${end?.year ? dateLabel(end) : '?'}`;
+};
 
 const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 const weekdayOf = (ms) => new Date(ms).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
@@ -137,7 +141,7 @@ export const toSeasons = (entries, currentId) =>
         type,
         episodes,
         isCurrent: id === currentId,
-        isMovie: type === 'MOVIE',
+        isMovie: /^movie$/i.test(type || ''),
         season: seasonNumber(title),
         part: Number(title?.match(/\bpart\s*(\d+)/i)?.[1]) || null,
         order,

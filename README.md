@@ -5,7 +5,7 @@
 [![Framework: Hono](https://img.shields.io/badge/Hono-4.x-E36002?logo=hono&logoColor=white)](https://hono.dev)
 
 A self-hostable REST API that unifies anime metadata, search, and HLS streaming
-across seven upstream sources behind one consistent response shape. Built with
+across thirteen upstream sources behind one consistent response shape. Built with
 [Hono](https://hono.dev) on Node, no build step, no database.
 
 Every route is a plain `GET` returning JSON. Streams are resolved server-side
@@ -24,8 +24,14 @@ ships with the project at `/`.
 | **anv** | `anv.to` | Open catalog API; streams gated behind a session cookie (handled internally) |
 | **anikage** | `anikage.cc` | Public JSON API, schedule, view charts, multi-audio streams |
 | **miruro** | `miruro.cx` | JSON API, schedule, franchises, many stream servers, soft subtitles |
+| **anilight** | `anilight.live` | JSON API, schedule, rankings, streaming (MegaPlay resolver) |
+| **animotvslash** | `animotvslash.org` | HTML listings, search, view charts, streaming (MegaPlay resolver) |
+| **animefrenzy** | `animefrenzy.cc` | Home, search, details, streaming (flixcloud resolver) |
+| **anipm** | `anipm.pk` | JSON API listings, schedule, view charts, rankings; no streams |
+| **nexus** | `anime.nexus` | JSON API listings, weekly schedule, view charts; no streams |
+| **xanime** | `xanime.me` | HTML listings, schedule; no streams |
 
-An eighth module, **Scrapling**, is a generic fetch/parse bridge to a Python
+A separate module, **Scrapling**, is a generic fetch/parse bridge to a Python
 worker — useful for one-off scraping tasks outside the anime providers.
 
 ## Requirements
@@ -265,6 +271,131 @@ and gives it), and one request can go at most 100 pages past the last page that 
 | `/miruro/proxy?url=&ref=` | HLS proxy for the stream hosts that `/episode/sources` returned (`audio=en` makes English the default track). It also turns SRT and ASS subtitles into WebVTT |
 | `/miruro/play?animeId=&ep=1` | Built-in player page |
 
+### anilight
+
+Anime ids are the site's slugs (`naruto-vnfq`). Lists have 24 titles per page, rankings 30. The first call to a ranking takes up to 12 seconds.
+
+| Endpoint | Description |
+|----------|-------------|
+| `/anilight` | Home — spotlight, trending, top airing, most popular, latest episodes and upcoming |
+| `/anilight/schedule` | Release calendar for the next 7 days (UTC), plus airing and upcoming titles |
+| `/anilight/browse/:category?page=1` | `az-list`, `most-popular`, `top-airing`, `upcoming`, `tv`, `movie`, `ova`, `ona`, `special` |
+| `/anilight/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+), `overrated` (popular titles, 5.5–6.5), `underrated` (TV, 7.5–8.5, best-known titles left out), `worst-rated` (TV under 5.5), `classics` (TV from 2005 or earlier, 7.5+) |
+| `/anilight/genre/:genre?page=1` | Titles by genre (`action`, `slice-of-life`, …) |
+| `/anilight/search?q=&page=1` | Keyword search |
+| `/anilight/search/suggestion?q=` | Suggestions |
+| `/anilight/anime/:animeId` | Full metadata in hianime's shape |
+| `/anilight/anime/:animeId/episodes` | Episode list with episode ids and titles |
+| `/anilight/anime/:animeId/seasons` | Franchise series and movies in watch order |
+| `/anilight/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
+| `/anilight/anime/:animeId/art?charLimit=24` | Studios/producers, characters with voice actors, lead company |
+| `/anilight/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
+| `/anilight/anime/:animeId/recommendations` | Similar anime |
+| `/anilight/episode/servers?animeId=&ep=1` | Sub/dub megaplay server lists |
+| `/anilight/episode/sources?animeId=&ep=1&server=&category=sub` | m3u8 + subtitles + intro/outro |
+| `/anilight/proxy?url=&ref=` | HLS proxy |
+| `/anilight/play?animeId=&ep=1` | Built-in player page |
+
+### animotvslash
+
+Anime ids are the site's slugs (`bleach`). Lists have 48 titles per page. The site has no schedule or season data that a server can read. Its score sort is not usable, so there are no rankings.
+
+| Endpoint | Description |
+|----------|-------------|
+| `/animotvslash` | Home — spotlight, trending, top airing, most popular, most viewed (week/month), latest episodes and upcoming |
+| `/animotvslash/browse/:category?page=1` | `az-list`, `most-popular`, `recently-updated`, `recently-added`, `top-airing`, `upcoming`, `tv`, `movie`, `ova`, `ona`, `special` |
+| `/animotvslash/genre/:genre?page=1` | Titles by genre (`action`, `slice-of-life`, …) |
+| `/animotvslash/search?q=&page=1` | Keyword search |
+| `/animotvslash/search/suggestion?q=` | Suggestions |
+| `/animotvslash/anime/:animeId` | Full metadata in hianime's shape |
+| `/animotvslash/anime/:animeId/episodes` | Episode list with episode ids and titles |
+| `/animotvslash/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
+| `/animotvslash/anime/:animeId/art?charLimit=24` | Studios/producers, characters with voice actors, lead company |
+| `/animotvslash/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
+| `/animotvslash/anime/:animeId/recommendations` | Similar anime |
+| `/animotvslash/episode/servers?animeId=&ep=1` | Sub/dub megaplay server lists |
+| `/animotvslash/episode/sources?animeId=&ep=1&server=&category=sub` | m3u8 + subtitles + intro/outro |
+| `/animotvslash/proxy?url=&ref=` | HLS proxy |
+| `/animotvslash/play?animeId=&ep=1` | Built-in player page |
+
+### animefrenzy
+
+Anime ids are AniList ids (`20`). The site has no catalog, genre, schedule or recommendation pages, so those endpoints do not exist here.
+
+| Endpoint | Description |
+|----------|-------------|
+| `/animefrenzy` | Home — spotlight, trending, most popular, latest episodes and upcoming |
+| `/animefrenzy/search?q=&page=1` | Keyword search, 20 per page |
+| `/animefrenzy/search/suggestion?q=` | Suggestions |
+| `/animefrenzy/anime/:animeId` | Full metadata in hianime's shape |
+| `/animefrenzy/anime/:animeId/episodes` | Episode list with episode ids and titles |
+| `/animefrenzy/anime/:animeId/seasons` | Franchise series and movies in release order |
+| `/animefrenzy/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
+| `/animefrenzy/anime/:animeId/art?charLimit=24` | Studios/producers, characters with voice actors, lead company |
+| `/animefrenzy/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
+| `/animefrenzy/episode/servers?animeId=&ep=1` | Sub/dub flixcloud server lists |
+| `/animefrenzy/episode/sources?animeId=&ep=1&server=&category=sub` | m3u8 + subtitles + intro/outro |
+| `/animefrenzy/proxy?url=&key=` | HLS proxy |
+| `/animefrenzy/play?animeId=&ep=1` | Built-in player page |
+
+### anipm
+
+Listings only: streams are not supported, because the player uses a protected session. Ids look like `naruto-958`; titles that are not out yet have none. Lists have 30 titles per page.
+
+| Endpoint | Description |
+|----------|-------------|
+| `/anipm` | Home — spotlight, trending, top airing, most popular, most viewed (day/week/month), latest episodes and upcoming |
+| `/anipm/schedule` | Release calendar for the next 7 days (UTC), plus airing and upcoming titles |
+| `/anipm/browse/:category?page=1` | `az-list`, `most-popular`, `recently-added`, `top-airing`, `tv`, `movie`, `ova`, `ona`, `special` |
+| `/anipm/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+), `overrated` (popular titles, 5.5–6.5), `underrated` (TV, 7.5–8.5, best-known titles left out), `worst-rated` (TV under 5.5), `classics` (TV from 2005 or earlier, 7.5+) |
+| `/anipm/genre/:genre?page=1` | Titles by genre (`action`, `slice-of-life`, …) |
+| `/anipm/search?q=&page=1` | Keyword search, every match on one page |
+| `/anipm/search/suggestion?q=` | Suggestions |
+| `/anipm/anime/:animeId` | Full metadata in hianime's shape |
+| `/anipm/anime/:animeId/episodes` | Episode list with episode ids and titles |
+| `/anipm/anime/:animeId/seasons` | Franchise series and movies in release order |
+| `/anipm/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
+| `/anipm/anime/:animeId/art?charLimit=24` | Studios/producers, characters with voice actors, lead company |
+| `/anipm/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
+
+### nexus
+
+Listings only: the site answers 403 to stream requests from a server. Ids are UUIDs. Lists have 48 titles per page, `most-popular` 24 (the site stops it at about 500 titles).
+
+| Endpoint | Description |
+|----------|-------------|
+| `/nexus` | Home — spotlight, trending, top airing, most popular, most viewed (day/week/month) and latest episodes |
+| `/nexus/schedule` | Weekly release calendar (UTC) without episode numbers, plus airing titles |
+| `/nexus/browse/:category?page=1` | `az-list`, `most-popular`, `recently-added`, `top-airing`, `tv`, `movie`, `ova`, `ona`, `special` |
+| `/nexus/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+), `worst-rated` (TV under 5.5). In name order |
+| `/nexus/genre/:genre?page=1` | Titles by genre (`action`, `slice-of-life`, …) |
+| `/nexus/search?q=&page=1` | Keyword search |
+| `/nexus/search/suggestion?q=` | Suggestions |
+| `/nexus/anime/:animeId` | Full metadata in hianime's shape |
+| `/nexus/anime/:animeId/episodes` | Episode list with episode ids and titles |
+| `/nexus/anime/:animeId/seasons` | Related series and movies in release order |
+| `/nexus/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
+| `/nexus/anime/:animeId/art?charLimit=24` | Studios/producers, characters with voice actors, lead company |
+| `/nexus/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
+
+### xanime
+
+Listings only: streams are not supported, because the player uses a protected session. Ids look like `88514-one-piece`. Lists have 24 titles per page. Episodes have no titles.
+
+| Endpoint | Description |
+|----------|-------------|
+| `/xanime` | Home — top airing, most popular and latest additions |
+| `/xanime/schedule` | Release calendar for the next 7 days (UTC), plus airing titles |
+| `/xanime/browse/:category?page=1` | `az-list`, `most-popular`, `recently-added`, `top-airing`, `tv`, `movie`, `ova`, `ona`, `special` |
+| `/xanime/genre/:genre?page=1` | Titles by genre (`action`, `slice-of-life`, …) |
+| `/xanime/search?q=&page=1` | Keyword search |
+| `/xanime/search/suggestion?q=` | Suggestions |
+| `/xanime/anime/:animeId` | Full metadata in hianime's shape |
+| `/xanime/anime/:animeId/episodes` | Episode list with episode ids |
+| `/xanime/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
+| `/xanime/anime/:animeId/art?charLimit=24` | Studios/producers, characters with voice actors, lead company |
+| `/xanime/anime/:animeId/ids` | MAL, AniList, Kitsu, TMDB and IMDb ids (unknown ones are left out) |
+
 ### Scrapling bridge
 
 | Endpoint | Description |
@@ -330,9 +461,16 @@ as `500`s and usually clear on retry or after the upstream recovers.
 │   ├── anv/                  #   _shared.js     base URLs, headers, normalizers
 │   ├── anikage/
 │   ├── miruro/
+│   ├── anilight/
+│   ├── animotvslash/
+│   ├── animefrenzy/
+│   ├── anipm/
+│   ├── nexus/
+│   ├── xanime/
 │   ├── scrapling/            # Python bridge (spawns scripts/scrapling_worker.py)
 │   ├── ui/
-│   │   ├── landing.js        # Server-rendered API explorer + endpoint catalog
+│   │   ├── catalog.js        # Every provider and its endpoints
+│   │   ├── landing.js        # Server-rendered API explorer, built from the catalog
 │   │   ├── play-page.js      # Generic hls.js player page
 │   │   └── generic-player.js # Shared player HTML
 │   ├── config/env.js         # Env validation (envalid)

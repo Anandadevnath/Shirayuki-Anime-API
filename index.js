@@ -23,7 +23,14 @@ import scraplingRouter from "./src/scrapling/router/index.js";
 import anvRouter from "./src/anv/router/index.js";
 import anikageRouter from "./src/anikage/router/index.js";
 import miruroRouter from "./src/miruro/router/index.js";
-import { renderLandingPage, renderProviderPage, API_CATALOG } from "./src/ui/landing.js";
+import anilightRouter from "./src/anilight/router/index.js";
+import animotvslashRouter from "./src/animotvslash/router/index.js";
+import animefrenzyRouter from "./src/animefrenzy/router/index.js";
+import anipmRouter from "./src/anipm/router/index.js";
+import nexusRouter from "./src/nexus/router/index.js";
+import xanimeRouter from "./src/xanime/router/index.js";
+import { API_CATALOG } from "./src/ui/catalog.js";
+import { renderLandingPage, renderProviderPage } from "./src/ui/landing.js";
 import { createPlayPage } from "./src/ui/play-page.js";
 import { getRequestOrigin } from "./src/utils/request-origin.js";
 
@@ -89,6 +96,20 @@ app.route("/api/v2/anikage", anikageRouter);
 
 app.route("/api/v2/miruro/play", createPlayPage("/api/v2/miruro/episode/sources"));
 app.route("/api/v2/miruro", miruroRouter);
+
+app.route("/api/v2/anilight/play", createPlayPage("/api/v2/anilight/episode/sources"));
+app.route("/api/v2/anilight", anilightRouter);
+
+app.route("/api/v2/animotvslash/play", createPlayPage("/api/v2/animotvslash/episode/sources"));
+app.route("/api/v2/animotvslash", animotvslashRouter);
+
+app.route("/api/v2/animefrenzy/play", createPlayPage("/api/v2/animefrenzy/episode/sources"));
+app.route("/api/v2/animefrenzy", animefrenzyRouter);
+
+// Listings only: the streams of these sites are protected (see AGENTS.md).
+app.route("/api/v2/anipm", anipmRouter);
+app.route("/api/v2/nexus", nexusRouter);
+app.route("/api/v2/xanime", xanimeRouter);
 
 // Built-in HLS player preview page (plays proxyM3u8 through hls.js).
 app.route("/api/v2/hianime/play", createPlayPage("/api/v2/hianime/episode/sources"));
