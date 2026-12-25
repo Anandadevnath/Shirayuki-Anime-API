@@ -121,12 +121,18 @@ The `id` of every anime is its slug-id (`one-piece-1`), ready to pass as `:anime
 | Endpoint | Description |
 |----------|-------------|
 | `/anikoto` | Home — spotlight, latest episodes, upcoming, day/week/month rankings |
+| `/anikoto/schedule` | Release calendar for the next 7 days (UTC), plus airing and upcoming titles |
 | `/anikoto/browse/:category?page=1` | Upstream listing pages (`az-list`, `most-viewed`, `latest-updated`, `type%2Fmovie`, …) |
 | `/anikoto/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+) and `overrated` (5.5–6.5), both among the 600 most viewed titles; `underrated` (TV, 7.5–8.5, ranked 1,201 to 1,500 by views), `worst-rated` (TV under 5.5, lowest first), `classics` (TV from 2005 or earlier, highest score first), `most-watched` |
+| `/anikoto/genre/:genre?page=1` | Titles by genre |
 | `/anikoto/search?q=&page=1` | Keyword search |
 | `/anikoto/search/suggestion?q=` | Suggestions |
-| `/anikoto/anime/:animeId` | Full metadata (synopsis, score, genres, sub/dub counts) |
+| `/anikoto/anime/:animeId` | Full metadata (synopsis, score, genres, sub/dub counts, related titles) |
 | `/anikoto/anime/:animeId/episodes` | Episode list with episode ids, plus titles where upstream has them |
+| `/anikoto/anime/:animeId/seasons` | Franchise seasons |
+| `/anikoto/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
+| `/anikoto/anime/:animeId/artists` | Studios and producers |
+| `/anikoto/anime/:animeId/art?charLimit=24` | Studios/producers, characters with voice actors, lead company |
 | `/anikoto/episode/servers?animeId=&ep=1` | Servers (`HD-1`, `Vidstream-1`, `Vidstream-2`) |
 | `/anikoto/episode/sources?animeId=&ep=1&server=Vidstream-1&category=sub` | m3u8 + subtitles |
 | `/anikoto/proxy?url=&ref=` | HLS playlist proxy |
@@ -138,12 +144,19 @@ The `id` of every anime is its slug (`naruto-eybxz`), ready to pass as `:animeId
 
 | Endpoint | Description |
 |----------|-------------|
-| `/animex` | Home — trending, popular, latest additions |
-| `/animex/catalog?q=&page=1&sort=&perPage=30` | Full catalog browse (site `/catalog` equivalent) |
+| `/animex` | Home — spotlight, trending, top airing, popular, latest episodes, upcoming |
+| `/animex/schedule` | Release calendar for the next 7 days (UTC), plus airing and upcoming titles |
+| `/animex/browse/:category?page=1` | `az-list`, `most-popular`, `most-favorite`, `recently-added`, `top-airing`, `upcoming`, `tv`, `movie`, `ova`, `ona`, `special` |
+| `/animex/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+), `overrated` (5.5–6.5, most popular first), `underrated` (TV, 7.5–8.5, best-known titles left out), `worst-rated` (TV under 5.5), `classics` (TV from 2005 or earlier, 7.5+), `most-watched` |
+| `/animex/genre/:genre?page=1` | Titles by genre (`action`, `slice-of-life`, …) |
 | `/animex/search?q=&page=1` | Keyword search (`q` optional — omit for full-catalog pagination) |
 | `/animex/search/suggestion?q=` | Suggestions |
-| `/animex/anime/:animeId` | Metadata, characters, relations, recommendations |
-| `/animex/anime/:animeId/episodes` | Episodes with titles, fillers, thumbnails |
+| `/animex/anime/:animeId` | Full metadata in hianime's shape |
+| `/animex/anime/:animeId/episodes` | Episode list with episode ids, plus titles where upstream has them |
+| `/animex/anime/:animeId/seasons` | Franchise series and movies |
+| `/animex/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
+| `/animex/anime/:animeId/artists` | Studios |
+| `/animex/anime/:animeId/art?charLimit=24` | Studios, characters with voice actors, lead company |
 | `/animex/episode/servers?animeId=&ep=1` | Providers (`Nero`, `Yuki`, `Zuna`, …) |
 | `/animex/episode/sources?animeId=&ep=1&server=nero&category=sub` | m3u8 + subtitles + intro/outro chapters |
 | `/animex/proxy?url=&ref=` | HLS playlist proxy |
@@ -153,19 +166,19 @@ The `id` of every anime is its slug (`naruto-eybxz`), ready to pass as `:animeId
 
 | Endpoint | Description |
 |----------|-------------|
-| `/reanime` | Home — trending, latest aired, upcoming |
-| `/reanime/schedule` | Weekly calendar (UTC) |
-| `/reanime/catalog?page=1&format=TV` | Catalog browse; filters: `format`, `status`, `season`, `year` (`sort` is ignored upstream) |
-| `/reanime/genre/:genre?page=1` | Titles by genre |
+| `/reanime` | Home — spotlight, trending, top airing, popular, latest episodes, upcoming |
+| `/reanime/schedule` | Release calendar for the next 7 days (UTC), plus airing and upcoming titles |
+| `/reanime/browse/:category?page=1` | `most-popular`, `top-airing`, `upcoming`, `tv`, `movie`, `ova`, `ona`, `special` |
+| `/reanime/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+), `overrated` (5.5–6.5, among the 600 most popular titles), `underrated` (TV, 7.5–8.5, best-known titles left out), `worst-rated` (TV under 5.5, among the 2,000 most popular), `classics` (TV from 2005 or earlier, 7.5+), `most-watched` |
+| `/reanime/genre/:genre?page=1` | Titles by genre (`action`, `slice-of-life`, …) |
 | `/reanime/search?q=&format=&status=&season=&year=&genre=` | Keyword search with filters |
 | `/reanime/search/suggestion?q=` | Suggestions |
-| `/reanime/anime/:animeId` | Metadata, external ids, studios |
-| `/reanime/anime/:animeId/episodes?page=1` | Episodes with titles, fillers, air dates |
-| `/reanime/anime/:animeId/seasons` | Franchise relations + season counts |
-| `/reanime/anime/:animeId/relations` | Related titles |
-| `/reanime/anime/:animeId/characters` | Characters with roles |
-| `/reanime/anime/:animeId/artists` | Staff with roles |
-| `/reanime/anime/:animeId/art` | Poster/banner/colors/artwork |
+| `/reanime/anime/:animeId` | Full metadata in hianime's shape |
+| `/reanime/anime/:animeId/episodes` | Episode list with episode ids, plus titles where upstream has them |
+| `/reanime/anime/:animeId/seasons` | Franchise series and movies |
+| `/reanime/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
+| `/reanime/anime/:animeId/artists` | Studios and producers |
+| `/reanime/anime/:animeId/art?charLimit=24` | Studios and producers, characters with voice actors, lead company |
 | `/reanime/episode/servers?animeId=&ep=1` | flixcloud servers (`HD-1`, `HD-2`) |
 | `/reanime/episode/sources?animeId=&ep=1` | Server-resolved m3u8 (streams are decrypted server-side; response is hianime-shaped) |
 | `/reanime/proxy?url=&key=` | HLS proxy (decrypts and rewrites playlists and segments) |
@@ -175,11 +188,19 @@ The `id` of every anime is its slug (`naruto-eybxz`), ready to pass as `:animeId
 
 | Endpoint | Description |
 |----------|-------------|
-| `/anv` | Home sections |
-| `/anv/browse?page=1` | Paginated full-catalog browse |
+| `/anv` | Home — spotlight, trending, top airing, popular, latest episodes, upcoming |
+| `/anv/schedule` | Release calendar for the next 7 days (UTC), plus airing and upcoming titles |
+| `/anv/browse/:category?page=1` | `az-list`, `most-popular`, `top-airing`, `upcoming`, `tv`, `movie`, `ova`, `ona`, `special` |
+| `/anv/browse/:ranking?page=1` | Rankings: `top-rated` (8.5+, among the 600 most popular titles), `overrated` (5.5–6.5, among the 600 most popular titles), `underrated` (TV, 7.5–8.5, best-known titles left out), `worst-rated` (TV under 5.5, lowest first), `classics` (TV from 2005 or earlier, 7.5+), `most-watched` |
+| `/anv/genre/:genre?page=1` | Titles by genre (`action`, `slice-of-life`, …) |
 | `/anv/search?q=&page=1` | Keyword search |
-| `/anv/anime/:animeId` | Metadata incl. MAL id and anv numeric id (`animeId` = slug or numeric) |
-| `/anv/anime/:animeId/episodes` | Episodes with titles, thumbnails, fillers |
+| `/anv/search/suggestion?q=` | Suggestions |
+| `/anv/anime/:animeId` | Full metadata in hianime's shape |
+| `/anv/anime/:animeId/episodes` | Episode list with episode ids, plus titles where upstream has them |
+| `/anv/anime/:animeId/seasons` | Franchise series and movies |
+| `/anv/anime/:animeId/characters?limit=` | Characters with voice actors, from AniList (at most 100) |
+| `/anv/anime/:animeId/artists` | Studios |
+| `/anv/anime/:animeId/art?charLimit=24` | Studios, characters with voice actors, lead company |
 | `/anv/episode/servers?animeId=&ep=1` | Sub/dub server lists (`Orange`, `Pear`, `Banana`) |
 | `/anv/episode/sources?animeId=&ep=1&server=&category=sub` | m3u8 + subtitles + AniSkip intro/outro. The first call bootstraps a session cookie via the stealth browser (~4s) |
 | `/anv/proxy?url=` | Cookie-carrying HLS proxy for `anv.to/stream/*` |

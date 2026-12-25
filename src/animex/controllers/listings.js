@@ -1,28 +1,19 @@
 import { wrapController } from './_cache.js';
-import { getAnimexHomePage } from '../scraper/home.js';
-import { getAnimexCatalog } from '../scraper/home.js';
+import { getAnimexBrowse, getAnimexGenre, getAnimexHomePage } from '../scraper/home.js';
 import { getAnimexSearch, getAnimexSearchSuggestion } from '../scraper/search.js';
-import { getAnimexAnimeDetails, getAnimexEpisodes } from '../scraper/anime.js';
+import { getAnimexSchedule } from '../scraper/schedule.js';
+import {
+  getAnimexAnimeDetails,
+  getAnimexArt,
+  getAnimexArtists,
+  getAnimexCharacters,
+  getAnimexEpisodes,
+  getAnimexSeasons,
+} from '../scraper/anime.js';
 
 export const animexHomeController = wrapController({
   cacheKey: () => 'home',
   handler: () => getAnimexHomePage(),
-});
-
-// Mirror of the site's /catalog page: optional keyword, page, sort and page size.
-// With no q this paginates the full catalog (691 pages at the site's 30/page).
-export const animexCatalogController = wrapController({
-  cacheKey: (c) =>
-    `catalog:${c.req.query('q') || ''}:${c.req.query('page') || '1'}:${
-      c.req.query('sort') || 'popular'
-    }:${c.req.query('perPage') || '30'}`,
-  handler: (c) =>
-    getAnimexCatalog({
-      sort: c.req.query('sort') || 'popular',
-      page: c.req.query('page'),
-      perPage: c.req.query('perPage') || 30,
-      filter: c.req.query('q') ? { query: c.req.query('q') } : {},
-    }),
 });
 
 export const animexSearchController = wrapController({
@@ -43,4 +34,39 @@ export const animexAnimeController = wrapController({
 export const animexEpisodesController = wrapController({
   cacheKey: (c) => `episodes:${c.req.param('animeId')}`,
   handler: (c) => getAnimexEpisodes({ animeId: c.req.param('animeId') }),
+});
+
+export const animexScheduleController = wrapController({
+  cacheKey: () => 'schedule',
+  handler: () => getAnimexSchedule(),
+});
+
+export const animexBrowseController = wrapController({
+  cacheKey: (c) => `browse:${c.req.param('category')}:${c.req.query('page') || '1'}`,
+  handler: (c) => getAnimexBrowse({ category: c.req.param('category'), page: c.req.query('page') }),
+});
+
+export const animexGenreController = wrapController({
+  cacheKey: (c) => `genre:${c.req.param('genre')}:${c.req.query('page') || '1'}`,
+  handler: (c) => getAnimexGenre({ genre: c.req.param('genre'), page: c.req.query('page') }),
+});
+
+export const animexSeasonsController = wrapController({
+  cacheKey: (c) => `seasons:${c.req.param('animeId')}`,
+  handler: (c) => getAnimexSeasons({ animeId: c.req.param('animeId') }),
+});
+
+export const animexCharactersController = wrapController({
+  cacheKey: (c) => `characters:${c.req.param('animeId')}:${c.req.query('limit') || ''}`,
+  handler: (c) => getAnimexCharacters({ animeId: c.req.param('animeId'), limit: c.req.query('limit') }),
+});
+
+export const animexArtistsController = wrapController({
+  cacheKey: (c) => `artists:${c.req.param('animeId')}`,
+  handler: (c) => getAnimexArtists({ animeId: c.req.param('animeId') }),
+});
+
+export const animexArtController = wrapController({
+  cacheKey: (c) => `art:${c.req.param('animeId')}:${c.req.query('charLimit') || ''}`,
+  handler: (c) => getAnimexArt({ animeId: c.req.param('animeId'), charactersLimit: c.req.query('charLimit') }),
 });

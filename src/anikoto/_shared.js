@@ -18,6 +18,9 @@ export const ajaxHeaders = (referer) => ({
   Referer: referer || `${ANIKOTO_BASE_URL}/`,
 });
 
+// Upstream escapes titles twice ("Panty &amp;amp; Stocking"), so undo one level.
+const unescapeOnce = (html) => html.replace(/&amp;(#?\w+;)/g, '&$1');
+
 export const pageGet = async (url, referer) => {
   const { data } = await axios.get(url, {
     proxy: false,
@@ -25,8 +28,7 @@ export const pageGet = async (url, referer) => {
     maxRedirects: 5,
     headers: pageHeaders(referer),
   });
-  // Upstream escapes titles twice ("Panty &amp;amp; Stocking"), so undo one level.
-  return data.replace(/&amp;(#?\w+;)/g, '&$1');
+  return unescapeOnce(data);
 };
 
 export const ajaxGet = async (path, referer) => {
@@ -36,6 +38,12 @@ export const ajaxGet = async (path, referer) => {
     headers: ajaxHeaders(referer),
   });
   return data;
+};
+
+// HTML fragment of an ajax answer; upstream sends `result: false` when it has none.
+export const fragmentGet = async (path, referer) => {
+  const { result } = await ajaxGet(path, referer);
+  return unescapeOnce(result || '');
 };
 
 // Helper to turn a possibly-relative url (image, link) into an absolute one.

@@ -1,41 +1,32 @@
-import { REANIME_BASE_URL, apiGet, mapAnimeCard } from '../_shared.js';
+import { apiGet, mapAnimeCard } from '../_shared.js';
+import { buildWeek, toScheduleRow } from '../../utils/anime-shape.js';
+import { searchCards } from './search.js';
 
-// Weekly release schedule from reanime.cz/api/v1/schedule — one call returns
-// the full week (UTC) with per-day episode entries.
+// Same shape as hianime /schedule: the next 7 days (UTC), listed Monday first.
+// Upstream serves calendar weeks, so the 7 days come from this week and the next.
+// Its cards have no premiere date, so airing/upcoming have none.
 export const getReanimeSchedule = async () => {
-  const data = await apiGet('/schedule');
-  const days = Array.isArray(data?.schedule) ? data.schedule : [];
+  const [current, next, airingList, upcomingList] = await Promise.all([
+    apiGet('/schedule'),
+    apiGet('/schedule', { week: 1 }), // an offset from the current week
+    searchCards({ perPage: 20, filters: { status: 'RELEASING' } }),
+    searchCards({ perPage: 15, filters: { status: 'NOT_YET_RELEASED' } }),
+  ]);
 
-  const buckets = days.map((day) => ({
-    day: day?.day || null,
-    date: day?.date || null,
-    episodes: (day?.episodes || []).map((ep) => {
-      const card = mapAnimeCard(ep);
-      return {
-        ...card,
-        episode: ep?.episode_number ?? null,
-        episodesTotal: ep?.episodes_total ?? null,
-        airType: ep?.air_type || null,
-        airingStatus: ep?.airing_status || null,
-        episodeDate: ep?.episode_date || null,
-        delayedFrom: ep?.delayed_from || null,
-        delayedUntil: ep?.delayed_until || null,
-      };
-    }),
-  }));
-
+  const week = buildWeek(
+    [current, next]
+      .flatMap((data) => data?.schedule || [])
+      .flatMap((day) => day.episodes || [])
+      .filter((ep) => ep.air_type !== 'dub' && ep.episode_date)
+      .map((ep) => ({ ...mapAnimeCard(ep), airsAt: Date.parse(ep.episode_date), episode: ep.episode_number })),
+  );
+  const airing = airingList.cards.map(toScheduleRow);
+  const upcoming = upcomingList.cards.map(toScheduleRow);
   return {
-    source: `${REANIME_BASE_URL}/api/v1/schedule`,
-    timezone: data?.timezone || 'UTC',
-    week: {
-      year: data?.year ?? null,
-      weekStart: data?.week_start || null,
-      weekEnd: data?.week_end || null,
-    },
-    // Flat list of every scheduled episode this week, date-sorted ascending.
-    episodes: buckets
-      .flatMap((b) => b.episodes)
-      .sort((a, b) => String(a.episodeDate || '').localeCompare(String(b.episodeDate || ''))),
-    schedule: buckets,
+    updatedAt: new Date().toISOString(),
+    counted: { airing: airing.length, upcoming: upcoming.length },
+    week,
+    airing,
+    upcoming,
   };
 };

@@ -3,10 +3,27 @@ import {
   ANIKOTO_BASE_URL,
   pageGet,
   ajaxGet,
+  fragmentGet,
 } from '../_shared.js';
 
+// The /watch/{slug} page that every per-anime endpoint starts from.
+export const fetchWatchPage = async (animeId) => {
+  const clean = String(animeId || '').trim();
+  if (!clean) {
+    const err = new Error('animeId path parameter is required (e.g. naruto-eybxz)');
+    err.status = 400;
+    throw err;
+  }
+
+  const slug = clean.replace(/^\/+|^watch\//, '');
+  const url = `${ANIKOTO_BASE_URL}/watch/${slug}`;
+  const html = await pageGet(url, `${ANIKOTO_BASE_URL}/`);
+  const $ = load(html);
+  return { slug, url, $ };
+};
+
 // Numeric anime id: #watch-main[data-id] on the watch page.
-const readNumericId = ($) => $('#watch-main').attr('data-id') || null;
+export const readNumericId = ($) => $('#watch-main').attr('data-id') || null;
 
 // Parse the details of an anime from its /watch/{slug} page.
 export const parseAnimeDetails = ($) => {
@@ -68,36 +85,49 @@ export const parseEpisodes = ($) =>
     .filter((ep, index, list) => list.findIndex((e) => e.episodeId === ep.episodeId) === index);
 
 
-export const getAnikotoAnimeDetails = async ({ animeId } = {}) => {
-  const clean = String(animeId || '').trim();
-  if (!clean) {
-    const err = new Error('animeId path parameter is required (e.g. naruto-eybxz)');
-    err.status = 400;
-    throw err;
-  }
+const toArray = (v) => (Array.isArray(v) ? v : v ? [v] : []);
 
-  const slug = clean.replace(/^\/+|^watch\//, '');
-  const url = `${ANIKOTO_BASE_URL}/watch/${slug}`;
-  const html = await pageGet(url, `${ANIKOTO_BASE_URL}/`);
-  const $ = load(html);
+// "Related" cards of an anime. They only show a planned episode total, so no sub/dub counts.
+const fetchRelations = async (numericId, slug, referer) => {
+  const $ = load(await fragmentGet(`/api/watch-order/${numericId}`, referer));
+  return $('.item')
+    .map((_, el) => {
+      const titleEl = $(el).find('a.name').first();
+      return {
+        id: titleEl.attr('href')?.match(/\/watch\/([^/?#]+)/)?.[1] ?? null,
+        title: titleEl.text().trim() || null,
+        jname: titleEl.attr('data-jp') || null,
+        poster: $(el).find('.poster img').attr('src') || null,
+        type: $(el).find('.meta .dot').first().text().trim() || null,
+      };
+    })
+    .get()
+    .filter(({ id }) => id && id !== slug);
+};
+
+export const getAnikotoAnimeDetails = async ({ animeId } = {}) => {
+  const { slug, url, $ } = await fetchWatchPage(animeId);
 
   const parsed = parseAnimeDetails($);
   const { detailRows } = parsed;
 
-  const toArray = (v) => (Array.isArray(v) ? v : v ? [v] : []);
   const firstOrNull = (v) => (Array.isArray(v) ? v[0] ?? null : v ?? null);
   const airedText = detailRows.Aired || null;
   const malRaw = String(firstOrNull(detailRows.MAL) || '').replace(/[^\d.]/g, '');
   const malScore = malRaw ? Number(malRaw) : null;
   const totalFromMeta = Number(String(firstOrNull(detailRows.Episodes) || '').replace(/\D/g, '')) || null;
 
-  let episodesList = [];
-  if (parsed.id) episodesList = parseEpisodes(load(await fetchEpisodeListHtml(parsed.id, url)));
+  const [episodesList, relations] = parsed.id
+    ? await Promise.all([
+        fetchEpisodeListHtml(parsed.id, url).then((html) => parseEpisodes(load(html))),
+        fetchRelations(parsed.id, slug, url).catch(() => []),
+      ])
+    : [[], []];
   const count = (flag) => (episodesList.length ? episodesList.filter((e) => e[flag]).length : null);
   // Upstream writes "23m min"; hianime uses "23m".
   const minutes = String(firstOrNull(detailRows.Duration) || '').match(/(\d+)\s*m/);
 
-  // Same keys/order as hianime /anime/:animeId; anikoto has no relations.
+  // Same keys/order as hianime /anime/:animeId.
   return {
     source: url,
     id: slug,
@@ -117,21 +147,12 @@ export const getAnikotoAnimeDetails = async ({ animeId } = {}) => {
     status: firstOrNull(detailRows.Status),
     duration: minutes ? `${minutes[1]}m` : null,
     malScore,
+    relations,
   };
 };
 
 export const getAnikotoEpisodes = async ({ animeId } = {}) => {
-  const clean = String(animeId || '').trim();
-  if (!clean) {
-    const err = new Error('animeId path parameter is required (e.g. naruto-eybxz)');
-    err.status = 400;
-    throw err;
-  }
-
-  const slug = clean.replace(/^\/+|^watch\//, '');
-  const url = `${ANIKOTO_BASE_URL}/watch/${slug}`;
-  const html = await pageGet(url, `${ANIKOTO_BASE_URL}/`);
-  const $ = load(html);
+  const { slug, url, $ } = await fetchWatchPage(animeId);
   const numericId = readNumericId($);
 
   const episodes = numericId ? parseEpisodes(load(await fetchEpisodeListHtml(numericId, url))) : [];
@@ -144,4 +165,17 @@ export const getAnikotoEpisodes = async ({ animeId } = {}) => {
     totalEpisodes: episodes.length,
     episodes: episodes.map(({ episode, episodeId, title }) => ({ episode, episodeId, title })),
   };
+};
+
+// Studios and producers, in the shape of hianime /anime/:animeId/artists.
+export const parseArtists = ($) => {
+  const { Studios, Producers } = parseAnimeDetails($).detailRows;
+  const studios = toArray(Studios).map((name) => ({ name, kind: 'studio' }));
+  const producers = toArray(Producers).map((name) => ({ name, kind: 'producer' }));
+  return { artists: [...studios, ...producers], company: studios[0] ?? null };
+};
+
+export const getAnikotoArtists = async ({ animeId } = {}) => {
+  const { url, $ } = await fetchWatchPage(animeId);
+  return { source: url, ...parseArtists($) };
 };

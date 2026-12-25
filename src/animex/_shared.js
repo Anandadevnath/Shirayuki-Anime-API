@@ -152,12 +152,13 @@ export const normalizeCategory = (category) => {
   return value === 'dub' || value === 'd' ? 'dub' : 'sub';
 };
 
-// CatalogAnime sort presets used across home/catalog endpoints.
+// CatalogAnime sort presets used by the listing endpoints.
 export const sortPresets = {
   trending: [{ field: 'TRENDING', direction: 'DESC' }],
   popular: [{ field: 'POPULARITY', direction: 'DESC' }],
   latest: [{ field: 'CREATED_AT', direction: 'DESC' }],
-  score: [{ field: 'AVERAGE_SCORE', direction: 'DESC' }],
+  favourites: [{ field: 'FAVOURITES', direction: 'DESC' }],
+  title: [{ field: 'TITLE_ENGLISH', direction: 'ASC' }],
 };
 
 // Kebab-case a title the same way the site builds its public slugs
@@ -167,6 +168,3 @@ export const kebabize = (title) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
-
-export const buildWatchUrl = (animeId, episode) =>
-  `${ANIMEX_BASE_URL}/watch/${encodeURIComponent(animeId)}${episode ? `-episode-${episode}` : ''}`;

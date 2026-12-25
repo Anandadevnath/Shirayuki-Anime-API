@@ -94,15 +94,16 @@ export const mapMedia = (m) => ({
   anvId: m.id,
   malId: m.idMal ?? null,
   title: m.title?.english || m.title?.romaji || null,
-  romajiTitle: m.title?.romaji || null,
+  jname: m.title?.romaji || null,
   poster: m.coverImage?.extraLarge || m.coverImage?.large || null,
   banner: m.bannerImage || null,
-  format: m.format || null,
-  status: m.status || null,
-  episodes: m.episodes ?? m.streamingEpisodes?.length ?? null,
-  nextAiringEpisode: m.nextAiringEpisode?.episode ?? null,
+  description: m.description || null,
+  type: m.format || null,
   year: m.seasonYear ?? null,
-  genres: m.genres || [],
   score: m.averageScore ?? null,
-  isAdult: Boolean(m.isAdult),
+  // anv does not tell sub and dub counts apart; `total` is the planned count.
+  episodes: {
+    sub: m.streamingEpisodes?.length || m.episodes || null,
+    total: m.episodes ?? m.streamingEpisodes?.length ?? null,
+  },
 });

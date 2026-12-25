@@ -1,168 +1,169 @@
+import { graphqlPost, infoApiGet, kebabize, sortPresets } from '../_shared.js';
 import {
-  ANIMEX_BASE_URL,
-  graphqlPost,
-  infoApiGet,
-  sortPresets,
-  kebabize,
-} from '../_shared.js';
+  genreName,
+  notFound,
+  toCard,
+  toPage,
+  toSpotlight,
+  toTrending,
+} from '../../utils/anime-shape.js';
 
-// The exact query the site's own catalog client (query CatalogAnime) runs.
-const CATALOG_QUERY = `
-query CatalogAnime($filter: AnimeCatalogFilterInput, $sort: [AnimeSortInput!], $limit: Int, $offset: Int) {
-  catalogAnime(filter: $filter, sort: $sort, limit: $limit, offset: $offset) {
-    items {
-      id
-      anilistId
-      malId
-      titleRomaji
-      titleEnglish
-      coverImage
-      bannerImage
-      backdropUrl
-      description
-      trailerId
-      status
-      format
-      averageScore
-      popularity
-      nextAiringAt
-      nextAiringEpisode
-      episodeCount
-      seasonYear
-      season
-      color
-      genres
-      subCount
-      dubCount
-    }
-    totalCount
-    limit
-    offset
-    currentPage
-    totalPages
-    hasNextPage
-    hasPreviousPage
-  }
+const MAX_PER_PAGE = 30; // upstream rejects a higher limit
+
+const CARD_FIELDS = `{
+  id anilistId titleRomaji titleEnglish coverImage bannerImage description format
+  subCount dubCount episodeCount startDateYear startDateMonth startDateDay
 }`;
 
-// Map a catalogAnime item to the shared card shape used by the API. The public
-// detail URL uses the AniList id (e.g. /anime/naruto-20) while the pp player
-// APIs need the internal catalog id (e.g. naruto-oe7a3) — catalogAnime returns
-// both, so both are surfaced here.
-const mapCatalogItem = (item) => {
-  const kebab = String(item.titleRomaji || item.titleEnglish || item.id || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  const publicId = `${kebab}-${item.anilistId ?? ''}`;
-
-  return {
-    id: item.id || null,
-    anilistId: item.anilistId ?? null,
-    malId: item.malId ?? null,
-    title: item.titleEnglish || item.titleRomaji || null,
-    jname: item.titleRomaji || null,
-    poster: item.coverImage || null,
-    banner: item.bannerImage || null,
-    backdrop: item.backdropUrl || null,
-    description: item.description || null,
-    url: `/anime/${publicId}`,
-    episodes: {
-      sub: item.subCount ?? null,
-      dub: item.dubCount ?? null,
-      total: item.episodeCount ?? null,
-    },
-    type: item.format || null,
-    status: item.status || null,
-    year: item.seasonYear ?? null,
-    season: item.season || null,
-    genres: Array.isArray(item.genres) ? item.genres : item.genres ? [item.genres] : [],
-    score: item.averageScore ?? null,
-    popularity: item.popularity ?? null,
-    color: item.color || null,
-    nextAiringAt: item.nextAiringAt ?? null,
-    nextAiringEpisode: item.nextAiringEpisode ?? null,
-    animeId: item.id || null,
-    publicId,
-  };
-};
-
-// Run one catalogAnime request. `sort` accepts the site's own presets
-// (trending / popular / latest / score) or a raw [AnimeSortInput!] array.
-export const getAnimexCatalog = async ({ sort = 'popular', page = 1, perPage = 24, filter = {} } = {}) => {
-  const key = String(sort || 'popular').toLowerCase();
-  const sortList = sortPresets[key] || sortPresets.popular;
-  const normalizedPage = Math.max(1, Number(page) || 1);
-  const limit = Math.min(50, Math.max(1, Number(perPage) || 24));
-
-  const variables = {
-    filter,
-    sort: sortList,
-    limit,
-    offset: (normalizedPage - 1) * limit,
-  };
-
-  const payload = await graphqlPost(CATALOG_QUERY, variables);
-  const catalog = payload?.data?.catalogAnime;
-  if (!catalog) {
-    const err = new Error('catalogAnime returned no data');
+// One request for one or more catalog lists: upstream allows 30 requests in a short
+// window, then answers 429 for minutes. `lists` maps a name to { sort, filter, limit, offset }; `sort`
+// is a key of sortPresets.
+const queryCatalogs = async (lists) => {
+  const names = Object.keys(lists);
+  const params = names.map((n) => `$${n}F: AnimeCatalogFilterInput, $${n}S: [AnimeSortInput!], $${n}L: Int, $${n}O: Int`);
+  const fields = names.map(
+    (n) => `${n}: catalogAnime(filter: $${n}F, sort: $${n}S, limit: $${n}L, offset: $${n}O) {
+      items ${CARD_FIELDS} totalCount hasNextPage
+    }`,
+  );
+  const variables = {};
+  for (const [n, { sort, filter = {}, limit, offset = 0 }] of Object.entries(lists)) {
+    variables[`${n}F`] = filter;
+    variables[`${n}S`] = sortPresets[String(sort).toLowerCase()] || sortPresets.popular;
+    variables[`${n}L`] = limit;
+    variables[`${n}O`] = offset;
+  }
+  const payload = await graphqlPost(`query (${params.join(', ')}) { ${fields.join('\n')} }`, variables);
+  if (!payload?.data) {
+    const err = new Error(`catalogAnime failed: ${payload?.errors?.[0]?.message || 'no data'}`);
     err.status = 502;
     throw err;
   }
+  return payload.data;
+};
 
+const cardsOf = (catalog) => (catalog?.items || []).map(mapCatalogItem);
+
+// Any anime node of the GraphQL or info api. `id` is the public id
+// (e.g. "naruto-20"), or the internal one for the few titles without an AniList id.
+export const mapCatalogItem = (item) => ({
+  id: item.anilistId ? `${kebabize(item.titleRomaji || item.titleEnglish)}-${item.anilistId}` : item.id || null,
+  title: item.titleEnglish || item.titleRomaji || null,
+  jname: item.titleRomaji || null,
+  poster: item.coverImage?.extraLarge || item.coverImage?.large || null,
+  banner: item.bannerImage || null,
+  description: item.description || null,
+  type: item.format || null,
+  episodes: { sub: item.subCount ?? null, dub: item.dubCount ?? null, total: item.episodeCount ?? null },
+  startDate: { year: item.startDateYear, month: item.startDateMonth, day: item.startDateDay },
+});
+
+export const fetchCatalog = async ({ sort = 'popular', page = 1, perPage = MAX_PER_PAGE, filter } = {}) => {
+  const currentPage = toPage(page);
+  const limit = Math.min(MAX_PER_PAGE, toPage(perPage));
+  const { list } = await queryCatalogs({ list: { sort, filter, limit, offset: (currentPage - 1) * limit } });
   return {
-    source: `${ANIMEX_BASE_URL} (graphql.animex.one catalogAnime, sort=${sortList[0].field})`,
-    sort: sortList[0].field,
+    results: cardsOf(list),
     pagination: {
-      currentPage: catalog.currentPage || normalizedPage,
-      totalPages: catalog.totalPages || 1,
-      hasNextPage: Boolean(catalog.hasNextPage),
-      hasPreviousPage: catalog.hasPreviousPage || false,
-      total: catalog.totalCount || 0,
+      currentPage,
+      hasNextPage: Boolean(list.hasNextPage),
+      // Upstream's own totalPages is always 1.
+      totalPages: Math.max(1, Math.ceil((list.totalCount || 0) / limit)),
     },
-    results: (catalog.items || []).map(mapCatalogItem),
   };
 };
 
-// Map a /api/recent entry (latest episode releases) to the shared card shape.
-const mapRecentItem = (r) => {
-  const kebab = kebabize(String(r.titleRomaji || r.titleEnglish || r.id || ''));
-  return {
-    id: r.id,
-    anilistId: r.anilistId ?? null,
-    malId: r.malId ?? null,
-    title: r.titleEnglish || r.titleRomaji || null,
-    jname: r.titleRomaji || null,
-    poster: r.coverImage?.extraLarge || r.coverImage?.large || null,
-    color: r.color || null,
-    episode: r.episode ?? null,
-    airingAt: r.airingAt ? new Date(r.airingAt * 1000).toISOString() : null,
-    duration: r.duration ?? null,
-    url: `/watch/${kebab}-${r.anilistId}-episode-${r.episode ?? 1}`,
-    animeId: r.id || null,
-    publicId: `${kebab}-${r.anilistId ?? ''}`,
-  };
+const getAnimexCatalog = async (options) => {
+  const { results, pagination } = await fetchCatalog(options);
+  return { results: results.map(toCard), pagination };
 };
 
-// Home page assembled from the site's own GraphQL catalog plus the recent-
-// episodes REST endpoint (same data the home page rows render).
+const AIRING = { statusIn: ['RELEASING'] };
+const UPCOMING = { statusIn: ['NOT_YET_RELEASED'] };
+const TV = { formatIn: ['TV'] };
+
+const CATEGORIES = new Map([
+  ['az-list', { sort: 'title' }],
+  ['most-popular', {}],
+  ['most-favorite', { sort: 'favourites' }],
+  ['recently-added', { sort: 'latest' }],
+  ['top-airing', { filter: AIRING }],
+  ['upcoming', { filter: UPCOMING }],
+  ['tv', { filter: TV }],
+  ['movie', { filter: { formatIn: ['MOVIE'] } }],
+  ['ova', { filter: { formatIn: ['OVA'] } }],
+  ['ona', { filter: { formatIn: ['ONA'] } }],
+  ['special', { filter: { formatIn: ['SPECIAL'] } }],
+  // Rankings, with hianime's score bands (AniList's average is out of 100, both ends included).
+  ['top-rated', { filter: { averageScoreMin: 85 } }],
+  ['overrated', { filter: { averageScoreMin: 55, averageScoreMax: 64 } }],
+  // The popularity cap leaves out the well-known titles at the top of the band.
+  ['underrated', { filter: { ...TV, averageScoreMin: 75, averageScoreMax: 84, popularityMax: 60000 } }],
+  ['worst-rated', { filter: { ...TV, averageScoreMin: 1, averageScoreMax: 54 } }],
+  ['classics', { filter: { ...TV, averageScoreMin: 75, seasonYearMax: 2005 } }],
+  ['most-watched', {}],
+]);
+
+export const getAnimexBrowse = async ({ category, page } = {}) => {
+  const options = CATEGORIES.get(category);
+  if (!options) throw notFound(`Unknown category "${category}". Use one of: ${[...CATEGORIES.keys()].join(', ')}`);
+  return getAnimexCatalog({ ...options, page });
+};
+
+const GENRES = [
+  'Action', 'Adventure', 'Comedy', 'Drama', 'Ecchi', 'Fantasy', 'Horror', 'Mahou Shoujo', 'Mecha', 'Music',
+  'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports', 'Supernatural', 'Thriller',
+];
+
+export const getAnimexGenre = async ({ genre, page } = {}) =>
+  getAnimexCatalog({ filter: { genres: [genreName(genre, GENRES)] }, page });
+
+// Lists for the schedule: what airs now, what is announced, and the titles in `ids` (at most 30).
+export const fetchScheduleLists = async (ids) => {
+  const { airing, upcoming, calendar } = await queryCatalogs({
+    airing: { filter: AIRING, limit: 20 },
+    upcoming: { filter: UPCOMING, limit: 15 },
+    calendar: { filter: { ids }, limit: MAX_PER_PAGE },
+  });
+  return { airing: cardsOf(airing), upcoming: cardsOf(upcoming), calendar: cardsOf(calendar) };
+};
+
+// Same buckets as hianime's home; animex has no day/week/month ranking, so no topViewed.
 export const getAnimexHomePage = async () => {
-  const [trending, popular, latestAdded, recent] = await Promise.all([
-    getAnimexCatalog({ sort: 'trending', perPage: 12 }).catch(() => ({ results: [] })),
-    getAnimexCatalog({ sort: 'popular', perPage: 12 }),
-    getAnimexCatalog({ sort: 'latest', perPage: 12 }),
-    infoApiGet('/api/recent?page=1').catch(() => ({ results: [] })),
+  const limit = 12;
+  const [lists, recent] = await Promise.all([
+    queryCatalogs({
+      trending: { sort: 'trending', limit },
+      popular: { limit },
+      favorite: { sort: 'favourites', limit },
+      added: { sort: 'latest', limit },
+      airing: { filter: AIRING, limit },
+      upcoming: { filter: UPCOMING, limit },
+    }),
+    infoApiGet('/api/recent?page=1').catch(() => null),
   ]);
+  const [trending, popular, favorite, added, airing, upcoming] = [
+    lists.trending, lists.popular, lists.favorite, lists.added, lists.airing, lists.upcoming,
+  ].map(cardsOf);
 
   return {
-    source: ANIMEX_BASE_URL,
-    spotlight: trending.results.slice(0, 6),
-    trending: trending.results,
-    popular: popular.results,
-    latestEpisode: latestAdded.results,
-    recentEpisodes: (recent?.results || []).map(mapRecentItem),
-    topAiring: [],
-    upcoming: [],
-    mostPopular: popular.results,
+    spotlight: trending.slice(0, 6).map(toSpotlight),
+    trending: toTrending(trending),
+    featured: {
+      'Top Airing': airing.map(toCard),
+      'Most Popular': popular.map(toCard),
+      'Most Favorite': favorite.map(toCard),
+    },
+    sections: {
+      // One row per aired episode; it only tells whether that episode is out as sub or dub.
+      'Latest Episode': (recent?.results || []).map((r) =>
+        toCard({
+          ...mapCatalogItem(r),
+          episodes: { sub: r.isSub ? r.episode : null, dub: r.isDub ? r.episode : null },
+        }),
+      ),
+      'Recently Added': added.map(toCard),
+      'Top Upcoming': upcoming.map(toCard),
+    },
   };
 };

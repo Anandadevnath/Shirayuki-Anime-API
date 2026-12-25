@@ -1,5 +1,6 @@
 import { load } from '../../utils/scrapper-deps.js';
 import { ANIKOTO_BASE_URL, buildWatchUrl, pageGet } from '../_shared.js';
+import { createReadOnce, rankingPage, readPages } from '../../utils/rankings.js';
 import { parseGridCard } from './home.js';
 
 // Bootstrap-style pagination (.pagination). Current page is marked .active,
@@ -33,7 +34,6 @@ const parsePagination = ($, fallbackPage = 1) => {
   return { currentPage, hasNextPage, totalPages };
 };
 
-const PAGE_SIZE = 30;
 const toPage = (page) => Math.max(1, parseInt(page, 10) || 1);
 
 const loadPage = async (path, page) => {
@@ -44,7 +44,7 @@ const loadPage = async (path, page) => {
 };
 
 // One upstream listing page (/filter, /az-list, /most-viewed, ...).
-const fetchListing = async (path, page = 1) => {
+export const fetchListing = async (path, page = 1) => {
   const { url, $ } = await loadPage(path, page);
   return {
     source: url,
@@ -94,26 +94,17 @@ const fetchScored = async (path, page) => {
   return { entries, totalPages: parsePagination($, page).totalPages };
 };
 
-const readPages = async (path, first, last) => {
-  const found = new Map();
-  for (let page = first; page <= last; page += 5) {
-    const batch = await Promise.all(
-      Array.from({ length: Math.min(5, last - page + 1) }, (_, i) => fetchScored(path, page + i)),
-    );
-    // The view order can shift while reading, so a title may show up twice.
-    for (const entry of batch.flatMap(({ entries }) => entries)) found.set(entry.card.id, entry);
-  }
-  return [...found.values()];
-};
+const readScored = (path, first, last) =>
+  readPages(async (page) => (await fetchScored(path, page)).entries, first, last);
 
 const MOST_VIEWED = '/filter?sort=most-viewed';
 const TV_BY_SCORE = '/filter?sort=score&term_type[]=TV';
 const UP_TO_2005 = Array.from({ length: 46 }, (_, i) => `year[]=${1960 + i}`).join('&');
 
-const topViewed = () => readPages(MOST_VIEWED, 1, 20);
+const topViewed = () => readScored(MOST_VIEWED, 1, 20);
 
 // Starts below the 1,200 most viewed series.
-const lessViewedTv = () => readPages(`${MOST_VIEWED}&term_type[]=TV`, 41, 50);
+const lessViewedTv = () => readScored(`${MOST_VIEWED}&term_type[]=TV`, 41, 50);
 
 // Unscored titles come last in the score sort, so find the last page that still
 // shows a score and read the pages up to it.
@@ -126,7 +117,7 @@ const lowestScoredTv = async () => {
     if (entries.some(({ score }) => score > 0)) lo = mid;
     else hi = mid - 1;
   }
-  return (await readPages(TV_BY_SCORE, Math.max(1, lo - 4), lo)).reverse();
+  return (await readScored(TV_BY_SCORE, Math.max(1, lo - 4), lo)).reverse();
 };
 
 // Rankings anikoto has no page for. Upstream sorts by views or score but cannot
@@ -140,20 +131,7 @@ const RANKINGS = new Map([
   ['most-watched', { path: MOST_VIEWED }],
 ]);
 
-const RANKING_TTL_MS = 6 * 60 * 60 * 1000;
-const rankingLists = new Map();
-let lastRead = Promise.resolve();
-
-// Upstream answers 429 after about 60 quick requests, so these reads run one at
-// a time and their result is kept for hours. A failed read is not kept.
-const readOnce = (read) => {
-  const cached = rankingLists.get(read);
-  if (cached && Date.now() < cached.expiresAt) return cached.list;
-  const list = lastRead.then(read);
-  lastRead = list.catch(() => rankingLists.delete(read));
-  rankingLists.set(read, { list, expiresAt: Date.now() + RANKING_TTL_MS });
-  return list;
-};
+const readOnce = createReadOnce();
 
 // A ranking, or any upstream listing path (az-list, most-viewed, type/tv, ...).
 export const getAnikotoBrowse = async ({ category, page } = {}) => {
@@ -168,12 +146,16 @@ export const getAnikotoBrowse = async ({ category, page } = {}) => {
   const { path = `/${clean}`, read, min, max } = RANKINGS.get(clean) || {};
   if (!read) return fetchListing(path, queryPage);
 
-  const cards = (await readOnce(read))
-    .filter(({ score }) => score >= min && score < max)
-    .map(({ card }) => card);
-  const totalPages = Math.max(1, Math.ceil(cards.length / PAGE_SIZE));
-  return {
-    results: cards.slice((queryPage - 1) * PAGE_SIZE, queryPage * PAGE_SIZE),
-    pagination: { currentPage: queryPage, hasNextPage: queryPage < totalPages, totalPages },
-  };
+  const entries = (await readOnce(read)).filter(({ score }) => score >= min && score < max);
+  return rankingPage(entries, queryPage);
+};
+
+export const getAnikotoGenre = async ({ genre, page } = {}) => {
+  const clean = String(genre || '').trim().replace(/^\/+|\/+$/g, '');
+  if (!clean) {
+    const err = new Error('genre path parameter is required');
+    err.status = 400;
+    throw err;
+  }
+  return fetchListing(`/genre/${encodeURIComponent(clean)}`, toPage(page));
 };

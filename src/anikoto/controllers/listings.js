@@ -1,7 +1,10 @@
 import { wrapController } from './_cache.js';
 import { getAnikotoHomePage } from '../scraper/home.js';
-import { getAnikotoBrowse, getAnikotoSearch, getAnikotoSearchSuggestion } from '../scraper/search.js';
-import { getAnikotoAnimeDetails, getAnikotoEpisodes } from '../scraper/anime.js';
+import { getAnikotoBrowse, getAnikotoGenre, getAnikotoSearch, getAnikotoSearchSuggestion } from '../scraper/search.js';
+import { getAnikotoAnimeDetails, getAnikotoArtists, getAnikotoEpisodes } from '../scraper/anime.js';
+import { getAnikotoSchedule } from '../scraper/schedule.js';
+import { getAnikotoSeasons } from '../scraper/seasons.js';
+import { getAnikotoArt, getAnikotoCharacters } from '../scraper/characters.js';
 
 export const anikotoHomeController = wrapController({
   cacheKey: () => 'home',
@@ -31,4 +34,34 @@ export const anikotoAnimeController = wrapController({
 export const anikotoEpisodesController = wrapController({
   cacheKey: (c) => `episodes:${c.req.param('animeId')}`,
   handler: (c) => getAnikotoEpisodes({ animeId: c.req.param('animeId') }),
+});
+
+export const anikotoScheduleController = wrapController({
+  cacheKey: () => 'schedule',
+  handler: () => getAnikotoSchedule(),
+});
+
+export const anikotoGenreController = wrapController({
+  cacheKey: (c) => `genre:${c.req.param('genre')}:${c.req.query('page') || '1'}`,
+  handler: (c) => getAnikotoGenre({ genre: c.req.param('genre'), page: c.req.query('page') }),
+});
+
+export const anikotoSeasonsController = wrapController({
+  cacheKey: (c) => `seasons:${c.req.param('animeId')}`,
+  handler: (c) => getAnikotoSeasons({ animeId: c.req.param('animeId') }),
+});
+
+export const anikotoCharactersController = wrapController({
+  cacheKey: (c) => `characters:${c.req.param('animeId')}:${c.req.query('limit') || ''}`,
+  handler: (c) => getAnikotoCharacters({ animeId: c.req.param('animeId'), limit: c.req.query('limit') }),
+});
+
+export const anikotoArtistsController = wrapController({
+  cacheKey: (c) => `artists:${c.req.param('animeId')}`,
+  handler: (c) => getAnikotoArtists({ animeId: c.req.param('animeId') }),
+});
+
+export const anikotoArtController = wrapController({
+  cacheKey: (c) => `art:${c.req.param('animeId')}:${c.req.query('charLimit') || ''}`,
+  handler: (c) => getAnikotoArt({ animeId: c.req.param('animeId'), charactersLimit: c.req.query('charLimit') }),
 });

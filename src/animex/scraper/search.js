@@ -1,51 +1,22 @@
-import {
-  ANIMEX_BASE_URL,
-  graphqlPost,
-} from '../_shared.js';
-import { getAnimexCatalog } from './home.js';
+import { badRequest, toCard } from '../../utils/anime-shape.js';
+import { fetchCatalog } from './home.js';
 
-// Keyword search over the site's own catalogAnime (the same call the site's
-// /catalog page issues with filter.query). `q` is optional: when omitted the
-// endpoint paginates the entire catalog exactly like animex.one/catalog
-// (20k+ titles, 691 pages at the site's 30-per-page).
-export const getAnimexSearch = async ({ q, page, perPage = 30 } = {}) => {
+// Keyword search over the site's own catalogAnime. `q` is optional: without it
+// this paginates the whole catalog, like animex.one/catalog.
+export const getAnimexSearch = async ({ q, page } = {}) => {
   const keyword = String(q || '').trim();
-
-  const normalizedPage = Math.max(1, Number(page) || 1);
-  return getAnimexCatalog({
-    sort: 'popular',
-    page: normalizedPage,
-    perPage,
-    filter: keyword ? { query: keyword } : {},
-  });
+  const { results, pagination } = await fetchCatalog({ page, filter: keyword ? { query: keyword } : {} });
+  return {
+    // The frontend matches on `episodes` with the total and takes the id from `publicId`.
+    results: results.map((item) => ({ ...toCard(item), episodes: item.episodes, publicId: item.id })),
+    pagination,
+  };
 };
 
-// No dedicated autocomplete endpoint — reuse catalogAnime with a small limit.
+// No dedicated autocomplete endpoint, so reuse the catalog with a small limit.
 export const getAnimexSearchSuggestion = async ({ q } = {}) => {
   const keyword = String(q || '').trim();
-  if (!keyword) {
-    const err = new Error('q query parameter is required');
-    err.status = 400;
-    throw err;
-  }
-
-  const catalog = await getAnimexCatalog({
-    sort: 'popular',
-    perPage: 10,
-    filter: { query: keyword },
-  });
-
-  return {
-    query: keyword,
-    suggestions: catalog.results.map((it) => ({
-      id: it.id,
-      anilistId: it.anilistId,
-      title: it.title,
-      jname: it.jname,
-      poster: it.poster,
-      url: it.url,
-      type: it.type,
-      episodes: it.episodes,
-    })),
-  };
+  if (!keyword) throw badRequest('q query parameter is required');
+  const { results } = await fetchCatalog({ perPage: 10, filter: { query: keyword } });
+  return { suggestions: results.map(toCard) };
 };

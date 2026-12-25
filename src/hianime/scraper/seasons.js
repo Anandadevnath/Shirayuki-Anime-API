@@ -63,7 +63,7 @@ const parseTitleSeason = (title) => {
 };
 
 // Part number from a title ("Part 2" → 2); a bare "Part 2" is season 1 part 2.
-const parsePartNumber = (title) => {
+export const parsePartNumber = (title) => {
   const m = String(title || '').match(/\bPart\s*(\d+)\b/i);
   return m ? Number(m[1]) : null;
 };
@@ -73,7 +73,7 @@ const parsePartNumber = (title) => {
 //   ✓ "My Hero Academia", "My Hero Academia 2", "… 5th Season",
 //     "… Season 6", "… 2nd Season", "… Final Season", "… S2"
 //   ✗ "My Hero Academia: Vigilantes Season 2", "… Season 2: Hero Notebook"
-const isPureSeasonTitle = (title, base) => {
+export const isPureSeasonTitle = (title, base) => {
   const t = tidy(title);
   const b = tidy(base);
   if (!t || !b) return false;
@@ -96,7 +96,7 @@ const isPureSeasonTitle = (title, base) => {
 //   ✓ "My Hero Academia Movie 1: Two Heroes", "My Hero Academia the Movie 2: Heroes Rising"
 //   ✓ "My Hero Academia: UA Heroes Battle"
 //   ✗ "My Hero Academia: Vigilantes" (TV), "… Season 2: Hero Notebook" (SPECIAL)
-const isFranchiseMovie = (card, base) => {
+export const isFranchiseMovie = (card, base) => {
   const type = String(card.type || '').toUpperCase();
   if (type !== 'MOVIE') return false;
   const t = tidy(card.title);
@@ -113,7 +113,7 @@ const isFranchiseMovie = (card, base) => {
 
 // Season number for a card, or null to keep-and-sort-last ("Final Season").
 // Slug is authoritative; title is the fallback; the exact base is Season 1.
-const seasonOf = (card, base) => {
+export const seasonOf = (card, base) => {
   if (!isPureSeasonTitle(card.title, base)) return null;
   const fromSlug = parseSlugSeason(card.id);
   if (fromSlug != null) return fromSlug;

@@ -1,77 +1,14 @@
+import { apiGet, mapAnimeCard, normalizeAnimeId } from '../_shared.js';
+import { fetchCast } from '../../utils/anilist.js';
 import {
-  REANIME_BASE_URL,
-  apiGet,
-  normalizeAnimeId,
-  buildAnimeUrl,
-} from '../_shared.js';
-
-// Map the /api/v1/anime/{id} payload to the shared detail shape.
-const mapAnimeDetail = (info) => {
-  const cover = info?.cover_image || {};
-  const title = info?.title || {};
-  const start = info?.start_date || {};
-  const end = info?.end_date || {};
-  const fmtDate = (d) =>
-    d?.year ? `${d.year}-${String(d.month || 1).padStart(2, '0')}-${String(d.day || 1).padStart(2, '0')}` : null;
-
-  return {
-    id: info?.anime_id || null,
-    animeId: info?.anime_id || null,
-    anilistId: info?.anilist_id ?? null,
-    malId: info?.mal_id ?? null,
-    externalIds: {
-      anidb: info?.anidb_id ?? null,
-      anisearch: info?.anisearch_id ?? null,
-      imdb: info?.imdb_id || null,
-      kitsu: info?.kitsu_id ?? null,
-      livechart: info?.livechart_id ?? null,
-      simkl: info?.simkl_id ?? null,
-      themoviedb: info?.themoviedb_id ?? null,
-      tvdb: info?.tvdb_id ?? null,
-    },
-    title: title.english || title.user_preferred || title.romaji || title.native || null,
-    jname: title.romaji || null,
-    native: title.native || null,
-    userPreferred: title.user_preferred || null,
-    aliases: Array.isArray(info?.synonyms) ? info.synonyms : [],
-    poster: cover.extra_large || cover.large || cover.medium || null,
-    banner: info?.banner_image || null,
-    clearLogo: null,
-    color: cover.color || null,
-    description: info?.description || null,
-    type: info?.format || null,
-    status: info?.status || null,
-    source_material: info?.source || null,
-    countryOfOrigin: info?.country_of_origin || null,
-    genres: Array.isArray(info?.genres) ? info.genres : [],
-    synonyms: Array.isArray(info?.synonyms) ? info.synonyms : [],
-    tags: Array.isArray(info?.tags)
-      ? info.tags.map((t) => ({ name: t.name, category: t.category, rank: t.rank ?? null }))
-      : [],
-    season: info?.season || null,
-    seasonYear: info?.season_year ?? null,
-    startDate: fmtDate(start),
-    endDate: fmtDate(end),
-    score: info?.average_score ?? null,
-    meanScore: info?.mean_score ?? null,
-    malScore: info?.mal_score ?? null,
-    popularity: info?.popularity ?? null,
-    favourites: info?.favourites ?? null,
-    rating: info?.rating || null,
-    isAdult: Boolean(info?.is_adult),
-    isLicensed: Boolean(info?.is_licensed),
-    duration: info?.duration ?? null,
-    trailer: info?.trailer?.id
-      ? { id: info.trailer.id, site: info.trailer.site, thumbnail: info.trailer.thumbnail || null }
-      : null,
-    totalEpisodes: info?.episodes_total ?? null,
-    lastEpisode: info?.last_episode ?? null,
-    subbed: info?.subbed ?? null,
-    dubbed: info?.dubbed ?? null,
-    url: buildAnimeUrl(info?.anime_id),
-    updatedAt: info?.updated_at || null,
-  };
-};
+  airedLabel,
+  plainText,
+  premieredLabel,
+  statusLabel,
+  toArtists,
+  toCard,
+  toSeasons,
+} from '../../utils/anime-shape.js';
 
 // Fetch full anime details + the fields needed by the flix server resolver
 // (anilist id + mal id are both required to build the flix request).
@@ -113,178 +50,98 @@ export const fetchReanimeAnime = async (animeId) => {
     throw err;
   }
 
-  const details = mapAnimeDetail(raw);
-  return {
-    details,
-    raw,
-    anilistId: details.anilistId,
-    malId: details.malId,
-  };
+  const details = { animeId: raw.anime_id, anilistId: raw.anilist_id || null, malId: raw.mal_id || null };
+  return { details, raw, anilistId: details.anilistId, malId: details.malId };
 };
 
+const relationsOf = (raw) =>
+  (raw.relations || [])
+    .filter((r) => r.anime_id && r.anime_id !== raw.anime_id)
+    .map((r) => toCard(mapAnimeCard(r)));
+
+const artistsOf = ({ studios = [] }) => {
+  const names = (isMain) => [...new Set((studios || []).filter((s) => s.name && Boolean(s.is_main) === isMain).map((s) => s.name))];
+  const main = names(true);
+  return { studios: main, producers: names(false).filter((name) => !main.includes(name)) };
+};
+
+// Same keys/order as hianime /anime/:animeId. `rating` is AniList's average on
+// hianime's 10-point scale.
 export const getReanimeAnimeDetails = async ({ animeId } = {}) => {
-  const { details } = await fetchReanimeAnime(animeId);
+  const { raw } = await fetchReanimeAnime(animeId);
+  const card = mapAnimeCard(raw);
+  const { studios, producers } = artistsOf(raw);
   return {
-    source: `${REANIME_BASE_URL}/api/v1/anime/${details.animeId}`,
-    ...details,
+    id: card.id,
+    title: card.title,
+    jname: card.jname,
+    alias: (raw.synonyms || []).join('; ') || null,
+    poster: card.poster,
+    description: plainText(raw.description),
+    type: card.type,
+    rating: raw.average_score ? raw.average_score / 10 : null,
+    episodes: toCard(card).episodes,
+    genres: raw.genres || [],
+    studios,
+    producers,
+    premiered: premieredLabel(raw.season, raw.season_year),
+    aired: airedLabel(raw.start_date, raw.end_date),
+    status: statusLabel(raw.status),
+    duration: raw.duration ? `${raw.duration}m` : null,
+    malScore: raw.mal_score || null,
+    relations: relationsOf(raw),
   };
 };
 
-const EPISODES_PER_PAGE = 30;
+// Upstream pages with limit/offset; a limit above 2000 silently becomes 30.
+const ALL_EPISODES = 2000;
 
-// Episode list from /api/v1/anime/{id}/episodes (source: jikan), paginated.
-export const getReanimeEpisodes = async ({ animeId, page } = {}) => {
-  const clean = normalizeAnimeId(animeId);
-  if (!clean) {
-    const err = new Error('animeId path parameter is required (e.g. naruto-bjfend)');
-    err.status = 400;
-    throw err;
-  }
-
-  const normalizedPage = Math.max(1, Number(page) || 1);
-  // Upstream ignores `page`; it paginates by limit/offset only.
-  const data = await apiGet(`/anime/${encodeURIComponent(clean)}/episodes`, {
-    limit: EPISODES_PER_PAGE,
-    offset: (normalizedPage - 1) * EPISODES_PER_PAGE,
-  });
-
+export const getReanimeEpisodes = async ({ animeId } = {}) => {
+  const { raw } = await fetchReanimeAnime(animeId);
+  const { id, title } = mapAnimeCard(raw);
+  const data = await apiGet(`/anime/${encodeURIComponent(id)}/episodes`, { limit: ALL_EPISODES, offset: 0 });
   const episodes = (data?.data || []).map((ep) => ({
     episode: ep.episode_number ?? null,
     episodeId: ep.episodeId || (ep.episode_number != null ? `ep-${ep.episode_number}` : null),
-    title: ep.title || null,
-    titleJapanese: ep.title_japanese || null,
-    titleRomaji: ep.title_romanji || null,
-    thumbnail: ep.thumbnail || null,
-    description: ep.description || null,
-    aired: ep.aired || null,
-    duration: ep.duration || null,
-    isFiller: Boolean(ep.is_filler),
-    isRecap: Boolean(ep.is_recap),
-    subbed: Boolean(ep.subbed),
-    dubbed: Boolean(ep.dubbed),
-    playable: Boolean(ep.playable),
-    site: ep.site || null,
-    url: ep.url || null,
+    // Unnamed episodes come as "Episode N", which only repeats `episode`.
+    title: /^episode\s+\d+$/i.test(ep.title || '') ? null : ep.title || null,
   }));
-
-  return {
-    source: `${REANIME_BASE_URL}/api/v1/anime/${encodeURIComponent(clean)}/episodes`,
-    animeId: clean,
-    pagination: {
-      currentPage: normalizedPage,
-      total: data?.total ?? episodes.length,
-      totalPages: data?.totalPages ?? 1,
-      hasNextPage: normalizedPage < (data?.totalPages ?? 1),
-      hasPreviousPage: normalizedPage > 1,
-    },
-    episodes,
-  };
+  return { id, title, totalEpisodes: episodes.length, episodes };
 };
 
-// --- Sub-resources -------------------------------------------------------
-// The /api/v1/anime/{id} payload already embeds characters, staff, studios,
-// relations and artworks, so these endpoints are slices of the same detail call
-// rather than extra upstream requests.
-
-const mapCharacter = (c) => ({
-  id: c?.id ?? null,
-  name: c?.name || null,
-  role: c?.role || null,
-});
-
-const mapStaff = (s) => ({
-  id: s?.id ?? null,
-  name: s?.name || null,
-  role: s?.role || null,
-});
-
-const mapRelation = (r) => ({
-  animeId: r?.anime_id || null,
-  anilistId: r?.anilist_id ?? null,
-  malId: r?.mal_id ?? null,
-  title: r?.title?.english || r?.title?.romaji || r?.title?.native || null,
-  jname: r?.title?.romaji || r?.title?.native || null,
-  poster: r?.cover_image?.extra_large || r?.cover_image?.large || r?.cover_image?.medium || null,
-  format: r?.format || null,
-  season: r?.season || null,
-  seasonYear: r?.season_year ?? null,
-  type: r?.relation_type || r?.relationType || null,
-  url: r?.anime_id ? buildAnimeUrl(r.anime_id) : null,
-});
-
-const mapArtwork = (a) => ({
-  type: a?.image_type || null,
-  source: a?.source || null,
-  url: a?.url || null,
-  width: a?.width ?? null,
-  height: a?.height ?? null,
-});
-
-export const getReanimeCharacters = async ({ animeId } = {}) => {
-  const { details, raw } = await fetchReanimeAnime(animeId);
-  const characters = Array.isArray(raw?.characters) ? raw.characters.map(mapCharacter) : [];
-  return {
-    source: `${REANIME_BASE_URL}/api/v1/anime/${details.animeId}`,
-    animeId: details.animeId,
-    anilistId: details.anilistId,
-    results: characters,
-    voiceActors: [],
-  };
+export const getReanimeCharacters = async ({ animeId, limit } = {}) => {
+  const { details, anilistId } = await fetchReanimeAnime(animeId);
+  // reanime's own character list has no pictures and no voice actors.
+  return { id: details.animeId, ...(await fetchCast({ id: anilistId }, limit)) };
 };
 
 export const getReanimeArtists = async ({ animeId } = {}) => {
-  const { details, raw } = await fetchReanimeAnime(animeId);
-  const staff = Array.isArray(raw?.staff) ? raw.staff.map(mapStaff) : [];
-  return {
-    source: `${REANIME_BASE_URL}/api/v1/anime/${details.animeId}`,
-    animeId: details.animeId,
-    anilistId: details.anilistId,
-    results: staff,
-  };
+  const { studios, producers } = artistsOf((await fetchReanimeAnime(animeId)).raw);
+  return toArtists(studios, producers);
 };
 
-// Art bundle: title art (poster/banner/clear logo colour) + artworks + studios.
-export const getReanimeArt = async ({ animeId } = {}) => {
-  const { details, raw } = await fetchReanimeAnime(animeId);
-  return {
-    source: `${REANIME_BASE_URL}/api/v1/anime/${details.animeId}`,
-    animeId: details.animeId,
-    anilistId: details.anilistId,
-    title: {
-      text: details.title,
-      jname: details.jname,
-      native: details.native,
-    },
-    poster: details.poster,
-    banner: details.banner,
-    color: details.color,
-    logos: [],
-    studios: Array.isArray(raw?.studios)
-      ? raw.studios.map((s) => ({ id: s?.id ?? null, name: s?.name || null, isMain: Boolean(s?.is_main) }))
-      : [],
-    artworks: Array.isArray(raw?.artworks) ? raw.artworks.map(mapArtwork) : [],
-  };
+export const getReanimeArt = async ({ animeId, charactersLimit = 24 } = {}) => {
+  const { raw, anilistId } = await fetchReanimeAnime(animeId);
+  const { id, title } = mapAnimeCard(raw);
+  const { studios, producers } = artistsOf(raw);
+  const { artists, company } = toArtists(studios, producers);
+  const cast = await fetchCast({ id: anilistId }, charactersLimit).catch(() => ({ total: 0, characters: [] }));
+  return { anime: { id, title }, artists, characters: cast.characters, charactersTotal: cast.total, company };
 };
 
-// Franchise seasons / relations. reanime exposes `relations` on the detail
-// payload (and `external_seasons` counts) but no dedicated seasons endpoint.
+const SEASONS = ['WINTER', 'SPRING', 'SUMMER', 'FALL'];
+
+// The series and movies among the prequels, sequels and side stories, plus the title itself.
 export const getReanimeSeasons = async ({ animeId } = {}) => {
-  const { details, raw } = await fetchReanimeAnime(animeId);
-  return {
-    source: `${REANIME_BASE_URL}/api/v1/anime/${details.animeId}`,
-    animeId: details.animeId,
-    anilistId: details.anilistId,
-    externalSeasons: raw?.external_seasons || null,
-    results: Array.isArray(raw?.relations) ? raw.relations.map(mapRelation) : [],
-  };
-};
-
-export const getReanimeRelations = async ({ animeId } = {}) => {
-  const { details, raw } = await fetchReanimeAnime(animeId);
-  return {
-    source: `${REANIME_BASE_URL}/api/v1/anime/${details.animeId}`,
-    animeId: details.animeId,
-    anilistId: details.anilistId,
-    results: Array.isArray(raw?.relations) ? raw.relations.map(mapRelation) : [],
-  };
+  const { raw } = await fetchReanimeAnime(animeId);
+  const related = (raw.relations || []).filter(
+    ({ anime_id, format, relation_type }) =>
+      anime_id !== raw.anime_id &&
+      ((format === 'TV' && ['SEQUEL', 'PREQUEL'].includes(relation_type)) || format === 'MOVIE'),
+  );
+  const entries = [raw, ...related].map((entry) => ({
+    ...mapAnimeCard(entry),
+    date: entry.season_year ? entry.season_year * 4 + Math.max(0, SEASONS.indexOf(entry.season)) : null,
+  }));
+  return { seasons: toSeasons(entries, raw.anime_id) };
 };

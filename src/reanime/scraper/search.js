@@ -1,107 +1,110 @@
-import { REANIME_BASE_URL, apiGet, mapAnimeCard } from '../_shared.js';
+import { apiGet, mapAnimeCard } from '../_shared.js';
+import { badRequest, notFound, toCard, toPage } from '../../utils/anime-shape.js';
+import { createReadOnce, rankingPage, readPages } from '../../utils/rankings.js';
 
-// Filter params the reanime search API actually honors. Verified against the
-// live API: `format`, `season`, `status` and `year` change the result set;
-// `sort`, `type` and a bare `genre` (without a keyword) are ignored upstream.
-const FILTER_KEYS = ['format', 'season', 'status', 'year', 'genre'];
+// Filter params the reanime search API honors. It ignores `sort`, `type`,
+// `max_score` and year ranges, and always lists the most popular titles first.
+const FILTER_KEYS = ['format', 'season', 'status', 'year', 'genre', 'min_score'];
+const MAX_PER_PAGE = 100;
 
-const pickFilters = (source = {}) => {
-  const out = {};
-  for (const key of FILTER_KEYS) {
-    const value = source[key];
-    if (value !== undefined && value !== null && String(value).trim() !== '') {
-      out[key] = String(value).trim();
-    }
-  }
-  return out;
-};
+const pickFilters = (source = {}) =>
+  Object.fromEntries(
+    FILTER_KEYS.map((key) => [key, String(source[key] ?? '').trim()]).filter(([, value]) => value),
+  );
 
-// Shared search engine. `q` empty => upstream matches the whole catalog (q="*").
-// Filters are passed through; only the honored keys are forwarded.
-export const searchReanime = async ({ q, page, perPage = 20, filters = {} } = {}) => {
-  const keyword = String(q || '').trim();
-  const normalizedPage = Math.max(1, Number(page) || 1);
-  const limit = Math.min(50, Math.max(1, Number(perPage) || 20));
-  const offset = (normalizedPage - 1) * limit;
-
-  const params = {
-    q: keyword,
+// One search page as full cards. Without `q` upstream matches the whole catalog.
+export const searchCards = async ({ q, page, perPage = 30, filters } = {}) => {
+  const currentPage = toPage(page);
+  const limit = Math.min(MAX_PER_PAGE, toPage(perPage));
+  const data = await apiGet('/search', {
+    q: String(q || '').trim(),
     limit,
-    offset,
+    offset: (currentPage - 1) * limit,
     ...pickFilters(filters),
-  };
-
-  const data = await apiGet('/search', params);
-
-  const results = (data?.results || []).map(mapAnimeCard);
-  const apiOffset = data?.offset ?? offset;
-  const total = data?.total ?? results.length;
-
+  });
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
   return {
-    source: `${REANIME_BASE_URL}/api/v1/search`,
-    query: data?.query || keyword || '*',
-    filters: params,
-    pagination: {
-      currentPage: normalizedPage,
-      perPage: limit,
-      offset: apiOffset,
-      total,
-      totalPages: Math.max(1, Math.ceil(total / limit)),
-      hasNextPage: apiOffset + results.length < total,
-      hasPreviousPage: normalizedPage > 1,
-    },
-    results,
+    cards: (data?.results || []).map(mapAnimeCard),
+    pagination: { currentPage, hasNextPage: currentPage < totalPages, totalPages },
   };
 };
 
-// Keyword search. `q` is optional: with no keyword the API matches the whole
-// catalog (its own q="*"), so this also powers the catalog/browse endpoint.
-export const getReanimeSearch = (options = {}) => searchReanime(options);
+const listing = async (options) => {
+  const { cards, pagination } = await searchCards(options);
+  return { results: cards.map(toCard), pagination };
+};
 
-// Autocomplete-style suggestion (small limit).
+export const getReanimeSearch = async (options = {}) => {
+  const { cards, pagination } = await searchCards({ perPage: 20, ...options });
+  // The frontend also matches on `aliases` and on `episodes` with the total.
+  return {
+    results: cards.map((card) => ({ ...toCard(card), aliases: card.aliases, episodes: card.episodes })),
+    pagination,
+  };
+};
+
 export const getReanimeSearchSuggestion = async ({ q } = {}) => {
-  const keyword = String(q || '').trim();
-  if (!keyword) {
-    const err = new Error('q query parameter is required');
-    err.status = 400;
-    throw err;
-  }
-
-  const data = await apiGet('/search', { q: keyword, limit: 10, offset: 0 });
-
-  return {
-    query: keyword,
-    suggestions: (data?.results || []).map((item) => {
-      const card = mapAnimeCard(item);
-      return {
-        id: card.id,
-        anilistId: card.anilistId,
-        title: card.title,
-        jname: card.jname,
-        poster: card.poster,
-        url: card.url,
-        type: card.type,
-        episodes: card.episodes,
-      };
-    }),
-  };
+  if (!String(q || '').trim()) throw badRequest('q query parameter is required');
+  const { cards } = await searchCards({ q, perPage: 10 });
+  return { suggestions: cards.map(toCard) };
 };
 
-// Full-catalog browse with optional filters (mirrors the site's /search page,
-// which is the only browse surface — there is no separate /genre or /browse
-// page upstream).
-export const getReanimeCatalog = async ({ page, perPage, ...filters } = {}) =>
-  searchReanime({ q: '', page, perPage, filters });
-
-// Genre listing. Upstream only applies `genre` when a real keyword is present,
-// so a genre browse defaults to a broad keyword ("*") match on the catalog plus
-// the genre filter. Callers may pass `q` to narrow further.
-export const getReanimeGenre = async ({ genre, page, perPage } = {}) => {
+export const getReanimeGenre = async ({ genre, page } = {}) => {
   const name = String(genre || '').trim();
-  if (!name) {
-    const err = new Error('genre path parameter is required');
-    err.status = 400;
-    throw err;
+  if (!name) throw badRequest('genre path parameter is required');
+  const result = await listing({ page, filters: { genre: name } });
+  if (!result.results.length && result.pagination.currentPage === 1) throw notFound(`Unknown genre "${name}"`);
+  return result;
+};
+
+const readScored = (filters, pages) =>
+  readPages(
+    async (page) => {
+      const { cards } = await searchCards({ page, perPage: MAX_PER_PAGE, filters });
+      return cards.map((card) => ({ card: toCard(card), score: card.score ?? 0, year: card.year }));
+    },
+    1,
+    pages,
+  );
+
+const popular = () => readScored({}, 6);
+const popularTv = () => readScored({ format: 'TV' }, 20);
+// About 900 series today.
+const goodTv = () => readScored({ format: 'TV', min_score: 75 }, 12);
+
+const CATEGORIES = new Map([
+  ['most-popular', {}],
+  ['top-airing', { status: 'RELEASING' }],
+  ['upcoming', { status: 'NOT_YET_RELEASED' }],
+  ['tv', { format: 'TV' }],
+  ['movie', { format: 'MOVIE' }],
+  ['ova', { format: 'OVA' }],
+  ['ona', { format: 'ONA' }],
+  ['special', { format: 'SPECIAL' }],
+  ['top-rated', { min_score: 85 }],
+  ['most-watched', {}],
+]);
+
+// Upstream has no upper score limit, so these are cut by the score on each card
+// (AniList's average, out of 100). All are most popular first.
+const RANKINGS = new Map([
+  ['overrated', { read: popular, keep: ({ score }) => score >= 55 && score < 65 }],
+  // Leaves out the 400 best-known series of the band.
+  ['underrated', { read: goodTv, keep: ({ score }, i) => i >= 400 && score < 85 }],
+  ['worst-rated', { read: popularTv, keep: ({ score }) => score > 0 && score < 55 }],
+  ['classics', { read: goodTv, keep: ({ year }) => year && year <= 2005 }],
+]);
+
+const readOnce = createReadOnce();
+
+export const getReanimeBrowse = async ({ category, page } = {}) => {
+  const ranking = RANKINGS.get(category);
+  if (ranking) return rankingPage((await readOnce(ranking.read)).filter(ranking.keep), toPage(page));
+  const filters = CATEGORIES.get(category);
+  if (!filters) {
+    const known = [...CATEGORIES.keys(), ...RANKINGS.keys()].join(', ');
+    throw notFound(`Unknown category "${category}". Use one of: ${known}`);
   }
-  return searchReanime({ q: '', page, perPage, filters: { genre: name } });
+  return listing({ page, filters });
 };

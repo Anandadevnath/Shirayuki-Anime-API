@@ -53,8 +53,6 @@ export const normalizeAnimeId = (raw) => {
   return clean || null;
 };
 
-export const buildAnimeUrl = (animeId) => `${REANIME_BASE_URL}/anime/${encodeURIComponent(animeId)}`;
-
 // Normalize a server/subtitle category to 'sub' or 'dub'. Shared by the servers
 // and sources scrapers so both classify the same flix `dataType` identically.
 export const normalizeCategory = (category) => {
@@ -62,45 +60,22 @@ export const normalizeCategory = (category) => {
   return value === 'dub' || value === 'd' ? 'dub' : 'sub';
 };
 
-// Map a reanime anime card (home/search/listing share this shape) to the shared
-// card shape used across providers. `episodes` is the total episode count, with
-// sub/dub counts when the payload carries them.
+// Map a reanime anime card (home/search/schedule/relations share this shape).
+// `episodes.total` is the planned count.
 export const mapAnimeCard = (item) => {
-  const animeId = item?.anime_id || null;
   const cover = item?.cover_image || {};
   const title = item?.title || {};
-  const subbed = item?.subbed ?? null;
-  const dubbed = item?.dubbed ?? null;
-
   return {
-    id: animeId,
-    animeId,
-    anilistId: item?.anilist_id ?? null,
-    malId: item?.mal_id ?? null,
+    id: item?.anime_id || null,
     title: title.english || title.user_preferred || title.romaji || title.native || null,
     jname: title.romaji || title.native || null,
-    native: title.native || null,
     aliases: [...new Set(Object.values(title).filter(Boolean))],
     poster: cover.extra_large || cover.large || cover.medium || null,
     banner: item?.banner_image || null,
-    clearLogo: item?.clearart || null,
-    color: cover.color || null,
     description: item?.description || null,
     type: item?.format || null,
-    status: item?.status || null,
-    genres: Array.isArray(item?.genres) ? item.genres : item?.genres ? [item.genres] : [],
-    season: item?.season || null,
-    year: item?.season_year ?? null,
-    score: item?.average_score ?? null,
-    popularity: item?.popularity ?? null,
-    rating: item?.rating || null,
-    episodes: {
-      total: item?.episodes ?? null,
-      sub: subbed,
-      dub: dubbed,
-    },
-    duration: item?.duration ?? null,
-    url: buildAnimeUrl(animeId),
-    publicId: animeId,
+    year: item?.season_year || null,
+    score: item?.average_score || null,
+    episodes: { sub: item?.subbed ?? null, dub: item?.dubbed ?? null, total: item?.episodes ?? null },
   };
 };

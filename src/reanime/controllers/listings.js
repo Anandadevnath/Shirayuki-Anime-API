@@ -3,7 +3,7 @@ import { getReanimeHomePage } from '../scraper/home.js';
 import {
   getReanimeSearch,
   getReanimeSearchSuggestion,
-  getReanimeCatalog,
+  getReanimeBrowse,
   getReanimeGenre,
 } from '../scraper/search.js';
 import { getReanimeSchedule } from '../scraper/schedule.js';
@@ -14,7 +14,6 @@ import {
   getReanimeArtists,
   getReanimeArt,
   getReanimeSeasons,
-  getReanimeRelations,
 } from '../scraper/anime.js';
 
 export const reanimeHomeController = wrapController({
@@ -27,20 +26,9 @@ export const reanimeScheduleController = wrapController({
   handler: () => getReanimeSchedule(),
 });
 
-export const reanimeCatalogController = wrapController({
-  cacheKey: (c) =>
-    `catalog:${c.req.query('page') || '1'}:${c.req.query('perPage') || '20'}:${
-      c.req.query('format') || ''
-    }:${c.req.query('status') || ''}:${c.req.query('season') || ''}:${c.req.query('year') || ''}`,
-  handler: (c) =>
-    getReanimeCatalog({
-      page: c.req.query('page'),
-      perPage: c.req.query('perPage'),
-      format: c.req.query('format'),
-      status: c.req.query('status'),
-      season: c.req.query('season'),
-      year: c.req.query('year'),
-    }),
+export const reanimeBrowseController = wrapController({
+  cacheKey: (c) => `browse:${c.req.param('category')}:${c.req.query('page') || '1'}`,
+  handler: (c) => getReanimeBrowse({ category: c.req.param('category'), page: c.req.query('page') }),
 });
 
 export const reanimeGenreController = wrapController({
@@ -81,14 +69,13 @@ export const reanimeAnimeController = wrapController({
 });
 
 export const reanimeEpisodesController = wrapController({
-  cacheKey: (c) => `episodes:${c.req.param('animeId')}:${c.req.query('page') || '1'}`,
-  handler: (c) =>
-    getReanimeEpisodes({ animeId: c.req.param('animeId'), page: c.req.query('page') }),
+  cacheKey: (c) => `episodes:${c.req.param('animeId')}`,
+  handler: (c) => getReanimeEpisodes({ animeId: c.req.param('animeId') }),
 });
 
 export const reanimeCharactersController = wrapController({
-  cacheKey: (c) => `characters:${c.req.param('animeId')}`,
-  handler: (c) => getReanimeCharacters({ animeId: c.req.param('animeId') }),
+  cacheKey: (c) => `characters:${c.req.param('animeId')}:${c.req.query('limit') || ''}`,
+  handler: (c) => getReanimeCharacters({ animeId: c.req.param('animeId'), limit: c.req.query('limit') }),
 });
 
 export const reanimeArtistsController = wrapController({
@@ -97,16 +84,11 @@ export const reanimeArtistsController = wrapController({
 });
 
 export const reanimeArtController = wrapController({
-  cacheKey: (c) => `art:${c.req.param('animeId')}`,
-  handler: (c) => getReanimeArt({ animeId: c.req.param('animeId') }),
+  cacheKey: (c) => `art:${c.req.param('animeId')}:${c.req.query('charLimit') || ''}`,
+  handler: (c) => getReanimeArt({ animeId: c.req.param('animeId'), charactersLimit: c.req.query('charLimit') }),
 });
 
 export const reanimeSeasonsController = wrapController({
   cacheKey: (c) => `seasons:${c.req.param('animeId')}`,
   handler: (c) => getReanimeSeasons({ animeId: c.req.param('animeId') }),
-});
-
-export const reanimeRelationsController = wrapController({
-  cacheKey: (c) => `relations:${c.req.param('animeId')}`,
-  handler: (c) => getReanimeRelations({ animeId: c.req.param('animeId') }),
 });
